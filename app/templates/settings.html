@@ -5,9 +5,6 @@
 <p class="muted" style="margin:6px 0 20px">L'app non salva le password dei tuoi abbonamenti: Claude Code e Codex usano il login che fai una volta nel terminale.</p>
 
 {% if saved == '1' %}<div class="alert ok">Impostazioni salvate.</div>{% endif %}
-{% if saved == 'pw_ok' %}<div class="alert ok">Password cambiata.</div>{% endif %}
-{% if saved == 'pw_wrong' %}<div class="alert error">La password attuale non è corretta.</div>{% endif %}
-{% if saved == 'pw_invalid' %}<div class="alert error">La nuova password deve avere almeno 10 caratteri e coincidere con la conferma.</div>{% endif %}
 
 <form method="post" action="/settings">
 <div class="listing-grid">
@@ -55,15 +52,6 @@
 <div style="margin-top:16px"><button class="btn primary">Salva impostazioni</button></div>
 </form>
 
-<form method="post" action="/settings/password" class="card pad section" style="max-width:520px">
-  <h2>Password di accesso all'app</h2>
-  <div class="field" style="margin-top:12px"><label for="cur">Password attuale</label><input id="cur" name="current" type="password" autocomplete="current-password" required></div>
-  <div class="row">
-    <div class="field"><label for="n1">Nuova password</label><input id="n1" name="new" type="password" minlength="10" autocomplete="new-password" required></div>
-    <div class="field"><label for="n2">Ripeti</label><input id="n2" name="new2" type="password" minlength="10" autocomplete="new-password" required></div>
-  </div>
-  <button class="btn">Cambia password</button>
-</form>
 
 <script>
 async function check(which, btn) {

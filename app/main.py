@@ -1,7 +1,7 @@
 """Coloring Book Studio: app web locale per creare libri da colorare da pubblicare su Amazon KDP.
 
 Questo file mette insieme l'app; ogni area ha il suo modulo in app/routers/:
-  auth (accesso) · system (impostazioni, spegnimento) · library (elenco libri)
+  system (impostazioni, spegnimento) · library (elenco libri)
   production (scheda Produzione) · postproduction (scheda Post-produzione)
   publishing (scheda Amazon) · files (immagini e PDF)
 """
@@ -9,31 +9,20 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, RedirectResponse, Response
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from starlette.middleware.sessions import SessionMiddleware
 
 from . import lifecycle
-from .config import session_secret
 from .db import init_db
-from .routers import auth, files, library, postproduction, production, publishing, system
-from .web import NotLoggedIn
+from .routers import files, library, postproduction, production, publishing, system
 
 BASE = Path(__file__).resolve().parent
 init_db()
 
 app = FastAPI(title="Coloring Book Studio", docs_url=None, redoc_url=None, openapi_url=None)
-app.add_middleware(
-    SessionMiddleware,
-    secret_key=session_secret(),
-    session_cookie="studio_session",
-    max_age=60 * 60 * 24 * 7,
-    same_site="lax",
-    https_only=False,  # l'app gira in locale su http://127.0.0.1
-)
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 
-for module in (auth, system, library, production, postproduction, publishing, files):
+for module in (system, library, production, postproduction, publishing, files):
     app.include_router(module.router)
 
 
@@ -41,6 +30,11 @@ for module in (auth, system, library, production, postproduction, publishing, fi
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
+    # Senza login, l'unica difesa da altri siti è accettare solo richieste rivolte a questo computer
+    # (blocca il "DNS rebinding", con cui un sito esterno si fa passare per 127.0.0.1).
+    host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]")
+    if host not in ("127.0.0.1", "localhost", "::1"):
+        return Response("Accesso consentito solo da questo computer.", status_code=403)
     path = request.url.path
     if path == "/api/bye":
         # Ultimo messaggio di una scheda che si chiude (navigator.sendBeacon non può mettere header):
@@ -67,11 +61,3 @@ async def security_headers(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "same-origin"
     return response
-
-
-@app.exception_handler(NotLoggedIn)
-async def not_logged_in(request: Request, _exc: NotLoggedIn):
-    if request.url.path.startswith("/api/"):
-        return JSONResponse({"error": "Sessione scaduta, rientra."}, status_code=401)
-    return RedirectResponse("/login", status_code=303)
-

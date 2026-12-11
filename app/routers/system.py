@@ -1,5 +1,4 @@
 """Impostazioni, verifica dei collegamenti, segno di vita e spegnimento."""
-import bcrypt
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Form, Request
@@ -9,8 +8,6 @@ from ..web import current_user, templates
 
 from .. import claude_cli, images, lifecycle
 from ..config import load_settings, save_settings
-from ..db import execute, one
-from .auth import _hash
 
 router = APIRouter()
 
@@ -55,17 +52,11 @@ def save_settings_form(
     return RedirectResponse("/settings?saved=1", status_code=303)
 
 
-@router.post("/settings/password", response_class=HTMLResponse)
-def change_password(request: Request, user: dict = Depends(current_user),
-                    current: str = Form(...), new: str = Form(...), new2: str = Form(...)):
-    row = one("SELECT * FROM users WHERE id = ?", user["id"])
-    if not bcrypt.checkpw(current.encode(), row["password_hash"].encode()):
-        return RedirectResponse("/settings?saved=pw_wrong", status_code=303)
-    if len(new) < 10 or new != new2:
-        return RedirectResponse("/settings?saved=pw_invalid", status_code=303)
-    execute("UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ?", _hash(new), user["id"])
-    request.session.update({"v": row["session_version"] + 1})
-    return RedirectResponse("/settings?saved=pw_ok", status_code=303)
+@router.get("/login")
+@router.get("/setup")
+def no_login():
+    """Il login non c'è più: i vecchi indirizzi portano alla pagina Libri."""
+    return RedirectResponse("/", status_code=303)
 
 
 @router.get("/api/ping")
