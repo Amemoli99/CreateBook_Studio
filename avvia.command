@@ -69,9 +69,11 @@ fi
 echo "  [ok] Librerie installate"
 
 # --- 3. Claude Code e Codex (solo avvisi: l'app parte comunque) ------------------
+WARN=""
 if command -v claude >/dev/null 2>&1; then
   echo "  [ok] Claude Code trovato"
 else
+  WARN=1
   echo "  [!] Claude Code non trovato. Installa Node.js da https://nodejs.org e poi nel Terminale:"
   echo "        npm install -g @anthropic-ai/claude-code"
   echo "        claude          (per fare il login con l'abbonamento Claude)"
@@ -79,6 +81,7 @@ fi
 if command -v codex >/dev/null 2>&1; then
   echo "  [ok] Codex CLI trovato"
 else
+  WARN=1
   echo "  [!] Codex CLI non trovato. Dopo Node.js, nel Terminale:"
   echo "        npm install -g @openai/codex"
   echo "        codex login     (scegli \"Sign in with ChatGPT\")"
@@ -87,28 +90,36 @@ fi
 
 # --- 4. Icona sul desktop (creata o aggiornata a ogni avvio da qui) -------------------
 "$VENV_PY" -m app.desktop install
-echo "  Da ora puoi aprire l'app con l'icona «Coloring Book Studio» sulla Scrivania o in Applicazioni:"
-echo "  si avvia senza la finestra del Terminale."
+echo "  Da ora puoi aprire l'app con l'icona «Coloring Book Studio» sulla Scrivania o in Applicazioni."
 
 # --- 5. Avvio -----------------------------------------------------------------------
-echo
-echo "  Avvio dell'app: si aprirà la sua finestra."
-echo "  Quando chiudi l'app (pulsante «Chiudi app» o chiusura del browser) questa finestra si chiude da sola."
-echo
-"$VENV_PY" run.py
-code=$?
-if [ "$code" -ne 0 ] && [ "$code" -ne 130 ]; then
+# Lanciato dal proprio terminale (./avvia.sh): l'app resta in primo piano con i suoi messaggi.
+if [ -n "$AVVIO_DA_TERMINALE" ]; then
   echo
-  echo "  [!] L'app si è fermata per un errore: leggi il messaggio qui sopra."
-  [ -z "$AVVIO_DA_TERMINALE" ] && pausa
-  exit "$code"
+  "$VENV_PY" run.py
+  exit $?
 fi
+
+if [ -n "$WARN" ]; then
+  echo
+  read -r -p "  Leggi gli avvisi qui sopra, poi premi Invio per aprire l'app. " _
+fi
+echo
+echo "  Apro l'app... questa finestra si chiude da sola."
+APP_BUNDLE="$HOME/Applications/Coloring Book Studio.app"
+if [ "$(uname)" = "Darwin" ] && [ -d "$APP_BUNDLE" ]; then
+  open "$APP_BUNDLE"           # l'app parte per conto suo, senza Terminale
+else
+  # Senza l'app per Mac (o su Linux): avvio staccato dal terminale, messaggi in data/app.log.
+  APP_NO_CONSOLE=1 nohup "$VENV_PY" run.py >/dev/null 2>&1 &
+  disown
+fi
+sleep 1
 
 # Chiudi questa finestra del Terminale (solo se aperta con doppio clic su avvia.command).
 # Lo fa un processo staccato dal terminale, dopo che questo script è terminato,
 # così il Terminale non chiede conferma per "processi in esecuzione".
-if [ -z "$AVVIO_DA_TERMINALE" ] && [ "$(uname)" = "Darwin" ] && [ "$TERM_PROGRAM" = "Apple_Terminal" ]; then
-  echo "  Chiudo la finestra..."
+if [ "$(uname)" = "Darwin" ] && [ "$TERM_PROGRAM" = "Apple_Terminal" ]; then
   "$VENV_PY" - "$(tty)" >/dev/null 2>&1 <<'PYEOF' &
 import os, subprocess, sys, time
 if os.fork():          # il genitore esce subito: lo script può terminare

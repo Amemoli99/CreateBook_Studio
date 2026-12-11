@@ -64,8 +64,10 @@ if errorlevel 1 (
 echo  [ok] Librerie installate
 
 REM --- 3. Claude Code e Codex (solo avvisi: l'app parte comunque) -------------
+set "WARN="
 where claude >nul 2>&1
 if errorlevel 1 (
+  set "WARN=1"
   echo  [!] Claude Code non trovato. Installa Node.js da https://nodejs.org e poi in un terminale:
   echo        npm install -g @anthropic-ai/claude-code
   echo        claude          ^(per fare il login con l'abbonamento Claude^)
@@ -74,6 +76,7 @@ if errorlevel 1 (
 )
 where codex >nul 2>&1
 if errorlevel 1 (
+  set "WARN=1"
   echo  [!] Codex CLI non trovato. Dopo Node.js, in un terminale:
   echo        npm install -g @openai/codex
   echo        codex login     ^(scegli "Sign in with ChatGPT"^)
@@ -84,19 +87,18 @@ if errorlevel 1 (
 
 REM --- 4. Icona sul desktop (creata o aggiornata a ogni avvio da qui) -----------
 ".venv\Scripts\python.exe" -m app.desktop install
-echo  Da ora puoi aprire l'app con l'icona "Coloring Book Studio" sulla Scrivania o nel menu Start:
-echo  si avvia senza questa finestra.
+echo  Da ora puoi aprire l'app con l'icona "Coloring Book Studio" sulla Scrivania o nel menu Start.
 
-REM --- 5. Avvio ----------------------------------------------------------------
-echo.
-echo  Avvio dell'app: si aprira' la sua finestra.
-echo  Quando chiudi l'app (pulsante "Chiudi app" o chiusura del browser) questa finestra si chiude da sola.
-echo.
-".venv\Scripts\python.exe" run.py
-if errorlevel 1 (
+REM --- 5. Avvio senza finestra: questa finestra si chiude da sola --------------
+if defined WARN (
   echo.
-  echo  [!] L'app si e' fermata per un errore: leggi il messaggio qui sopra.
-  pause
-  exit /b 1
+  echo  Leggi gli avvisi qui sopra, poi premi un tasto per aprire l'app.
+  pause >nul
 )
+echo.
+echo  Apro l'app... questa finestra si chiude da sola.
+REM pythonw: l'app gira senza finestra nera. Eventuali errori si aprono nel browser
+REM e restano nel file data\app.log.
+start "" ".venv\Scripts\pythonw.exe" run.py
+timeout /t 2 /nobreak >nul
 exit
