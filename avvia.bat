@@ -10,13 +10,16 @@ echo.
 
 REM --- 1. Python --------------------------------------------------------------
 set "PY="
-py -3 --version >nul 2>&1 && set "PY=py -3"
+set "CHECK=import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)"
+py -3 -c "%CHECK%" >nul 2>&1 && set "PY=py -3"
 if not defined PY (
-  python --version >nul 2>&1 && set "PY=python"
+  python -c "%CHECK%" >nul 2>&1 && set "PY=python"
 )
 if defined PY goto python_ok
 
-echo  [!] Python non e' installato su questo PC.
+py -3 --version >nul 2>&1 && echo  [!] Python trovato ma troppo vecchio: serve 3.10 o piu' recente.
+python --version >nul 2>&1 && echo  [!] Python trovato ma troppo vecchio: serve 3.10 o piu' recente.
+echo  [!] Serve Python 3.10 o piu' recente su questo PC.
 echo.
 where winget >nul 2>&1
 if errorlevel 1 goto python_manual
@@ -40,6 +43,9 @@ exit /b
 for /f "delims=" %%v in ('%PY% --version') do echo  [ok] %%v
 
 REM --- 2. Ambiente e librerie -------------------------------------------------
+if exist ".venv\Scripts\python.exe" (
+  ".venv\Scripts\python.exe" -c "%CHECK%" >nul 2>&1 || rmdir /s /q .venv
+)
 if not exist ".venv\Scripts\python.exe" (
   echo  Prima installazione: preparo l'ambiente, serve qualche minuto...
   %PY% -m venv .venv

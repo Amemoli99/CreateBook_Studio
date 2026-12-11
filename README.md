@@ -19,37 +19,55 @@ L'app **non salva le password** dei tuoi abbonamenti: Claude Code e Codex usano 
 - **PDF della copertina** completo (retro + dorso + fronte con abbondanza), con lo spazio libero per il codice a barre. La larghezza del dorso è calcolata dal numero di pagine.
 - **Scheda Amazon**: titolo, sottotitolo, descrizione, 7 parole chiave, categorie, età di lettura.
 
-## Installazione (una volta sola)
+## Installazione e avvio
 
-1. **Python 3.11 o più recente** — https://www.python.org/downloads/ (su Windows spunta "Add Python to PATH").
-2. **Node.js 20 o più recente** — https://nodejs.org (serve per installare Claude Code e Codex).
-3. **Claude Code** e login con l'abbonamento Claude:
-   ```bash
-   npm install -g @anthropic-ai/claude-code
-   ```
-   ```bash
-   claude
-   ```
-   Al primo avvio scegli l'accesso con l'account Claude (abbonamento), completa il login nel browser, poi esci con `/exit`.
-4. **Codex CLI** e login con l'abbonamento ChatGPT:
-   ```bash
-   npm install -g @openai/codex
-   ```
-   ```bash
-   codex login
-   ```
-   Scegli "Sign in with ChatGPT".
-5. Scarica questo progetto (pulsante **Code → Download ZIP** su GitHub, oppure `git clone`).
+Funziona su **Windows** e su **Mac** (Intel e Apple Silicon). Il file di avvio controlla da solo cosa manca e ti dice come installarlo.
 
-## Avvio
+### 1. Scarica il progetto
 
-- **Windows**: doppio clic su `avvia.bat`
-- **macOS / Linux**: `./avvia.sh`
+Su GitHub: **Code → Download ZIP**, poi estrai lo ZIP in una cartella (ad esempio Documenti).
 
-Si apre il browser su http://127.0.0.1:8000. Al primo avvio crei username e password per entrare nell'app.
-L'app è raggiungibile **solo da questo PC**.
+### 2. Avvia con doppio clic
 
-In **Impostazioni** premi "Verifica collegamento" per Claude e per OpenAI.
+| Windows | Mac |
+|---|---|
+| doppio clic su **`avvia.bat`** | doppio clic su **`avvia.command`** |
+
+Al primo avvio il file controlla:
+
+1. **Python 3.10 o più recente**. Se manca, su Windows propone di installarlo (winget); su Mac lo installa con Homebrew se presente, altrimenti apre la pagina di download. Dopo l'installazione chiudi la finestra e rifai doppio clic.
+2. Prepara l'ambiente e installa le librerie (qualche minuto, solo la prima volta).
+3. **Claude Code** e **Codex CLI**: se mancano ti mostra i comandi per installarli (vedi sotto). L'app parte comunque.
+
+Poi si apre il browser su http://127.0.0.1:8000. Al primo accesso crei username e password per l'app. L'app è raggiungibile **solo da questo computer**.
+
+**Solo su Mac, la prima volta:** macOS può bloccare `avvia.command` perché scaricato da internet ("non può essere aperto perché Apple non può verificarlo"). Fai **clic destro (o Ctrl+clic) → Apri → Apri**. In alternativa: Impostazioni di Sistema → Privacy e sicurezza → **Apri comunque**. Serve una volta sola.
+
+### 3. Collega i tuoi abbonamenti (una volta sola)
+
+Installa **Node.js** da https://nodejs.org (versione LTS), poi apri il **Terminale** (Mac) o il **Prompt dei comandi** (Windows) e lancia:
+
+```bash
+npm install -g @anthropic-ai/claude-code @openai/codex
+```
+
+Login con l'abbonamento Claude (scegli l'accesso con account Claude, completa nel browser, poi esci con `/exit`):
+
+```bash
+claude
+```
+
+Login con l'abbonamento ChatGPT (scegli "Sign in with ChatGPT"):
+
+```bash
+codex login
+```
+
+Su Mac, se `npm install -g` risponde con un errore di permessi (EACCES), ripeti il comando mettendo `sudo` davanti e inserisci la password del Mac.
+
+Infine nell'app apri **Impostazioni** e premi "Verifica collegamento" per Claude e per OpenAI.
+
+Da terminale puoi avviare l'app anche con `./avvia.sh` (Mac e Linux).
 
 ## Come si usa
 
