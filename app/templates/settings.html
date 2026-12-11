@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Impostazioni · Coloring Book Studio{% endblock %}
+{% block content %}
+<h1>Impostazioni</h1>
+<p class="muted" style="margin:6px 0 20px">L'app non salva le password dei tuoi abbonamenti: Claude Code e Codex usano il login che fai una volta nel terminale.</p>
+
+{% if saved == '1' %}<div class="alert ok">Impostazioni salvate.</div>{% endif %}
+{% if saved == 'pw_ok' %}<div class="alert ok">Password cambiata.</div>{% endif %}
+{% if saved == 'pw_wrong' %}<div class="alert error">La password attuale non è corretta.</div>{% endif %}
+{% if saved == 'pw_invalid' %}<div class="alert error">La nuova password deve avere almeno 10 caratteri e coincidere con la conferma.</div>{% endif %}
+
+<form method="post" action="/settings">
+<div class="listing-grid">
+  <section class="card pad">
+    <h2 style="color:var(--claude)">Claude</h2>
+    <p class="muted small">Abbonamento Claude Pro/Max tramite Claude Code. Login una volta: apri un terminale e lancia <code>claude</code>.</p>
+    <div class="field">
+      <label>Stato</label>
+      <div style="display:flex;gap:10px;align-items:center">
+        <span id="claude-status" class="small {{ '' if claude_found else 'muted' }}">{{ 'Claude Code trovato: ' ~ claude_found if claude_found else 'Claude Code non trovato' }}</span>
+        <button type="button" class="btn sm" onclick="check('claude', this)">Verifica collegamento</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="claude_bin">Comando</label><input id="claude_bin" name="claude_bin" value="{{ s.claude_bin }}"></div>
+      <div class="field"><label for="claude_model">Modello (facoltativo)</label><input id="claude_model" name="claude_model" value="{{ s.claude_model }}" placeholder="predefinito del piano"></div>
+    </div>
+    <div class="field"><label for="retries">Tentativi automatici per pagina scartata</label>
+      <input id="retries" name="max_auto_retries" type="number" min="0" max="5" value="{{ s.max_auto_retries }}"></div>
+  </section>
+
+  <section class="card pad">
+    <h2 style="color:var(--openai)">OpenAI · immagini</h2>
+    <p class="muted small">Come vengono disegnate le pagine.</p>
+    <div class="field">
+      <label><input type="radio" name="openai_mode" value="codex" style="width:auto" {{ 'checked' if s.openai_mode == 'codex' }}> Codex CLI — abbonamento ChatGPT (automatico)</label>
+      <p class="muted small" style="margin:0 0 10px 22px">Login una volta con <code>codex login</code>. {{ 'Trovato: ' ~ codex_found if codex_found else 'Codex CLI non trovato.' }}</p>
+      <label><input type="radio" name="openai_mode" value="manual" style="width:auto" {{ 'checked' if s.openai_mode == 'manual' }}> Manuale — copi il prompt in ChatGPT e carichi l'immagine</label>
+      <label style="margin-top:8px"><input type="radio" name="openai_mode" value="api" style="width:auto" {{ 'checked' if s.openai_mode == 'api' }}> API OpenAI — a consumo, con chiave API</label>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px">
+      <span id="openai-status" class="small muted"></span>
+      <button type="button" class="btn sm" onclick="check('openai', this)">Verifica collegamento</button>
+    </div>
+    <details {{ 'open' if s.openai_mode == 'api' }}>
+      <summary class="muted small" style="cursor:pointer;margin-bottom:10px">Impostazioni modalità API</summary>
+      <div class="field"><label for="key">Chiave API OpenAI {% if masked_key %}(attuale: {{ masked_key }}){% endif %}</label>
+        <input id="key" name="openai_api_key" type="password" autocomplete="off" placeholder="{{ 'lascia vuoto per non cambiarla' if masked_key else 'sk-...' }}"></div>
+      {% if masked_key %}<label><input type="checkbox" name="remove_key" style="width:auto"> Rimuovi la chiave salvata</label>{% endif %}
+      <div class="field"><label for="model">Modello immagini</label><input id="model" name="openai_image_model" value="{{ s.openai_image_model }}"></div>
+    </details>
+    <input type="hidden" name="codex_bin" value="{{ s.codex_bin }}">
+  </section>
+</div>
+<div style="margin-top:16px"><button class="btn primary">Salva impostazioni</button></div>
+</form>
+
+<form method="post" action="/settings/password" class="card pad section" style="max-width:520px">
+  <h2>Password di accesso all'app</h2>
+  <div class="field" style="margin-top:12px"><label for="cur">Password attuale</label><input id="cur" name="current" type="password" autocomplete="current-password" required></div>
+  <div class="row">
+    <div class="field"><label for="n1">Nuova password</label><input id="n1" name="new" type="password" minlength="10" autocomplete="new-password" required></div>
+    <div class="field"><label for="n2">Ripeti</label><input id="n2" name="new2" type="password" minlength="10" autocomplete="new-password" required></div>
+  </div>
+  <button class="btn">Cambia password</button>
+</form>
+
+<script>
+async function check(which, btn) {
+  const el = document.getElementById(which + "-status");
+  btn.disabled = true;
+  el.className = "small muted";
+  el.innerHTML = '<span class="spinner"></span> Verifica in corso…';
+  try {
+    const r = await api(`/api/settings/check-${which}`, { method: "POST" });
+    el.className = "small";
+    el.style.color = r.ok ? "var(--ok)" : "var(--bad)";
+    el.textContent = (r.ok ? "✓ " : "✗ ") + r.message;
+  } catch (e) { el.textContent = e.message; }
+  btn.disabled = false;
+}
+</script>
+{% endblock %}
