@@ -1,0 +1,51 @@
+{# Menu laterale di tutte le pagine: navigazione dell'app e, dentro un libro, le sue fasi. #}
+{% set path = request.url.path %}
+<aside class="sidebar" aria-label="Menu">
+  <nav class="side-nav">
+    <a href="/" class="{{ 'on' if path == '/' }}"><span class="ic">📚</span>Libri</a>
+    <a href="/#nuovo"><span class="ic">＋</span>Nuovo libro</a>
+    <a href="/settings" class="{{ 'on' if path == '/settings' }}"><span class="ic">⚙</span>Impostazioni</a>
+  </nav>
+
+  {% if phases is defined %}
+  <div class="side-section">
+    <span class="side-label">Libro aperto</span>
+    <div class="side-book">
+      {% if book.cover_file %}<img src="/images/{{ book.cover_file }}" alt="">{% else %}<div class="side-cover">🖍️</div>{% endif %}
+      <div>
+        <b id="side-title">{{ book.title }}</b>
+        <span class="badge status-{{ book_status }}">{{ status_label }}</span>
+      </div>
+    </div>
+    <nav class="phases">
+      {% for ph in phases %}
+      <div class="phase {{ 'active' if ph.active }} {{ 'done' if ph.done }}">
+        <a class="phase-head" href="{{ ph.url }}">
+          <span class="dot">{{ '✓' if ph.done else ph.n }}</span>
+          <span><b>{{ ph.label }}</b><small>{{ ph.summary }}</small></span>
+        </a>
+        <ul class="side-subs">
+          {% for key, label in ph.sections %}
+          <li><a href="{{ '' if ph.active else ph.url }}#{{ key }}" data-side-sub="{{ key }}">{{ label }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+    </nav>
+  </div>
+  {% else %}
+  {% set recent = recent_books(user.id) %}
+  <div class="side-section">
+    <span class="side-label">Libri recenti</span>
+    {% if recent %}
+    <ul class="side-books">
+      {% for b in recent %}
+      <li><a href="/books/{{ b.id }}"><span class="sdot status-{{ b.status }}" title="{{ b.status_label }}"></span><span class="t">{{ b.title }}</span></a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted small" style="margin:6px 0 0">Ancora nessun libro.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</aside>

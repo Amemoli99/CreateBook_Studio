@@ -270,7 +270,24 @@ table.prices { width: 100%; border-collapse: collapse; font-size: 14px; }
 }
 
 /* --- Menu laterale del libro ------------------------------------------------------- */
-.book-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 28px; align-items: start; }
+.app-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 28px; align-items: start; }
+.app-main { min-width: 0; }
+.side-nav { display: flex; flex-direction: column; gap: 2px; }
+.side-nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; text-decoration: none; color: var(--muted); font-weight: 600; font-size: 14px; }
+.side-nav a:hover { color: var(--text); background: rgba(255,255,255,.05); }
+.side-nav a.on { color: var(--text); background: rgba(255,255,255,.08); }
+.side-nav .ic { width: 20px; text-align: center; }
+.side-section { border-top: 1px solid var(--border); padding-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+.side-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+.side-books { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.side-books a { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 8px; text-decoration: none; font-size: 14px; color: #d6d6e0; }
+.side-books a:hover { background: rgba(255,255,255,.05); color: var(--text); }
+.side-books .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sdot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--muted); }
+.sdot.status-ready { background: var(--claude); }
+.sdot.status-uploaded, .sdot.status-review { background: #8ab4ff; }
+.sdot.status-live { background: var(--ok); }
+.sdot.status-paused { background: var(--bad); }
 .sidebar { position: sticky; top: 80px; max-height: calc(100vh - 100px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
   padding: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
 .side-back, .side-link { color: var(--muted); text-decoration: none; font-size: 13px; }
@@ -301,11 +318,15 @@ table.prices { width: 100%; border-collapse: collapse; font-size: 14px; }
 .book-main { min-width: 0; }
 .book-head .crumb { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--claude); font-weight: 700; }
 .mobile-only { display: none; }
-@media (min-width: 1101px) {
+@media (min-width: 861px) {
   .book-main .subtabs { display: none; }   /* le sezioni sono nel menu laterale */
 }
 @media (max-width: 1100px) {
-  .book-layout { grid-template-columns: 1fr; }
+  .app-layout { grid-template-columns: 220px minmax(0, 1fr); gap: 20px; }
+  .sidebar { padding: 12px; }
+}
+@media (max-width: 860px) {
+  .app-layout { grid-template-columns: 1fr; }
   .sidebar { display: none; }
   .mobile-only { display: flex; }
 }
