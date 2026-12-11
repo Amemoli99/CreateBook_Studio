@@ -84,7 +84,14 @@ if errorlevel 1 (
 
 REM --- 4. Avvio ----------------------------------------------------------------
 echo.
-echo  Avvio dell'app: si aprira' il browser. Per chiuderla chiudi questa finestra.
+echo  Avvio dell'app: si aprira' il browser.
+echo  Quando chiudi l'app (pulsante "Chiudi app" o chiusura del browser) questa finestra si chiude da sola.
 echo.
 ".venv\Scripts\python.exe" run.py
-pause
+if errorlevel 1 (
+  echo.
+  echo  [!] L'app si e' fermata per un errore: leggi il messaggio qui sopra.
+  pause
+  exit /b 1
+)
+exit

@@ -17,7 +17,8 @@
     </nav>
     <div class="spacer"></div>
     <span class="muted small">{{ user.username }}</span>
-    <form method="post" action="/logout"><button class="btn ghost sm">Esci</button></form>
+    <form method="post" action="/logout"><button class="btn ghost sm" title="Esci dall'account (l'app resta accesa)">Esci</button></form>
+    <button class="btn sm" onclick="closeApp()" title="Spegne l'app e chiude la finestra del terminale">⏻ Chiudi app</button>
   </header>
   <main class="container">{% block content %}{% endblock %}</main>
 {% else %}

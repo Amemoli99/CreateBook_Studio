@@ -57,12 +57,27 @@ def main() -> None:
         print("\n  [!] L'app non è riuscita a partire: copia il testo qui sopra e mandalo a chi ti assiste.")
         sys.exit(1)
 
+    from app import lifecycle
+
     port = choose_port()
     url = f"http://{HOST}:{port}"
+    server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=port, log_level="warning"))
+
+    def watchdog() -> None:
+        # Spegne il server quando chiudi l'app o il browser (vedi app/lifecycle.py).
+        while not server.should_exit:
+            time.sleep(2)
+            reason = lifecycle.should_stop()
+            if reason:
+                print(f"\n  App chiusa: {reason}.")
+                server.should_exit = True
+
+    threading.Thread(target=watchdog, daemon=True).start()
     if os.environ.get("NO_BROWSER") != "1":
         threading.Thread(target=open_browser_when_ready, args=(url, port), daemon=True).start()
-    print(f"  Coloring Book Studio su {url}  (Ctrl+C per fermare)\n")
-    uvicorn.run(app, host=HOST, port=port, log_level="warning")
+    print(f"  Coloring Book Studio su {url}")
+    print("  Per chiuderla usa «Chiudi app» nella pagina, oppure chiudi il browser.\n")
+    server.run()
 
 
 if __name__ == "__main__":

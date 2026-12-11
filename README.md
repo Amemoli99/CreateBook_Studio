@@ -69,6 +69,14 @@ Infine nell'app apri **Impostazioni** e premi "Verifica collegamento" per Claude
 
 Da terminale puoi avviare l'app anche con `./avvia.sh` (Mac e Linux).
 
+### Chiudere l'app
+
+- Premi **⏻ Chiudi app** in alto a destra, **oppure** chiudi la scheda o il browser.
+- L'app si spegne (dopo circa 15 secondi se hai chiuso il browser) e **la finestra del terminale si chiude da sola**, su Windows e su Mac.
+- Se l'app sta ancora generando o controllando pagine, aspetta di aver finito prima di spegnersi da sola.
+- Se si ferma per un errore, la finestra **resta aperta** per farti leggere il messaggio.
+- Sul Mac, la prima volta macOS potrebbe chiedere il permesso al Terminale di controllare il Terminale stesso (per chiudere la finestra): premi **Consenti**. Se lo neghi, l'app si chiude comunque e la finestra resta aperta.
+
 ## Come si usa
 
 1. **Libri → Nuovo libro**: tema, età, lingua, numero di disegni (almeno 10), autore. Claude prepara titolo, stile e scene.

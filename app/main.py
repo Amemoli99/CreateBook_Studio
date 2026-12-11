@@ -14,7 +14,9 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import ai, claude_cli, images, kdp, worker
+from urllib.parse import urlparse
+
+from . import ai, claude_cli, images, kdp, lifecycle, worker
 from .config import IMAGES_DIR, load_settings, save_settings, session_secret
 from .db import (BUSY, all_rows, book_pages, db, events_after, execute, in_print, init_db, log, one, owned_book,
                  owned_page, parse_json, update_page)
@@ -41,11 +43,28 @@ MAX_UPLOAD = 25 * 1024 * 1024
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
+    path = request.url.path
+    if path == "/api/bye":
+        # Ultimo messaggio di una scheda che si chiude (navigator.sendBeacon non può mettere header):
+        # accettato solo se arriva da una pagina dell'app stessa.
+        origin = request.headers.get("origin") or request.headers.get("referer") or ""
+        if urlparse(origin).hostname in ("127.0.0.1", "localhost"):
+            lifecycle.bye()
+        return Response(status_code=204)
     # Le API che modificano dati accettano solo richieste fatte dalla nostra pagina (anti-CSRF).
-    if request.url.path.startswith("/api/") and request.method != "GET":
+    if path.startswith("/api/") and request.method != "GET":
         if request.headers.get("x-requested-with") != "studio":
             return JSONResponse({"error": "Richiesta non consentita."}, status_code=403)
-    response = await call_next(request)
+    if not path.startswith("/static/"):
+        lifecycle.seen()
+    long_request = path.startswith("/api/") and request.method != "GET"
+    if long_request:
+        lifecycle.begin_request()
+    try:
+        response = await call_next(request)
+    finally:
+        if long_request:
+            lifecycle.end_request()
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "same-origin"
@@ -223,6 +242,18 @@ def change_password(request: Request, user: dict = Depends(current_user),
     execute("UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ?", _hash(new), user["id"])
     request.session.update({"v": row["session_version"] + 1})
     return RedirectResponse("/settings?saved=pw_ok", status_code=303)
+
+
+@app.get("/api/ping")
+def ping():
+    """Segno di vita delle schede aperte (vedi lifecycle.py)."""
+    return {"ok": True, "busy": lifecycle.busy()}
+
+
+@app.post("/api/shutdown")
+def shutdown(user: dict = Depends(current_user)):
+    lifecycle.request_stop()
+    return {"ok": True}
 
 
 @app.post("/api/settings/check-claude")

@@ -87,7 +87,45 @@ fi
 
 # --- 4. Avvio -----------------------------------------------------------------------
 echo
-echo "  Avvio dell'app: si aprirà il browser. Per chiuderla premi Ctrl+C o chiudi questa finestra."
+echo "  Avvio dell'app: si aprirà il browser."
+echo "  Quando chiudi l'app (pulsante «Chiudi app» o chiusura del browser) questa finestra si chiude da sola."
 echo
 "$VENV_PY" run.py
-pausa
+code=$?
+if [ "$code" -ne 0 ] && [ "$code" -ne 130 ]; then
+  echo
+  echo "  [!] L'app si è fermata per un errore: leggi il messaggio qui sopra."
+  [ -z "$AVVIO_DA_TERMINALE" ] && pausa
+  exit "$code"
+fi
+
+# Chiudi questa finestra del Terminale (solo se aperta con doppio clic su avvia.command).
+# Lo fa un processo staccato dal terminale, dopo che questo script è terminato,
+# così il Terminale non chiede conferma per "processi in esecuzione".
+if [ -z "$AVVIO_DA_TERMINALE" ] && [ "$(uname)" = "Darwin" ] && [ "$TERM_PROGRAM" = "Apple_Terminal" ]; then
+  echo "  Chiudo la finestra..."
+  "$VENV_PY" - "$(tty)" >/dev/null 2>&1 <<'PYEOF' &
+import os, subprocess, sys, time
+if os.fork():          # il genitore esce subito: lo script può terminare
+    sys.exit(0)
+os.setsid()            # nessun terminale associato: il Terminale non lo conta come processo attivo
+time.sleep(1)
+script = """
+on run argv
+  set target to item 1 of argv
+  tell application "Terminal"
+    repeat with w in windows
+      repeat with t in tabs of w
+        if tty of t is target then
+          close w
+          return
+        end if
+      end repeat
+    end repeat
+  end tell
+end run
+"""
+subprocess.run(["osascript", "-e", script, sys.argv[1]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+PYEOF
+fi
+exit 0

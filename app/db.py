@@ -75,9 +75,12 @@ def init_db() -> None:
         if "in_book" not in page_cols:
             conn.execute("ALTER TABLE pages ADD COLUMN in_book INTEGER NOT NULL DEFAULT 0")
             conn.execute("UPDATE pages SET in_book = 1 WHERE status = 'ok' AND file IS NOT NULL")
+        # Pagine rimaste "in lavorazione" perché l'app è stata chiusa a metà: tornano da fare.
+        conn.execute("UPDATE pages SET status = 'todo' WHERE status IN ('generating', 'reviewing', 'waiting')")
         book_cols = {r[1] for r in conn.execute("PRAGMA table_info(books)")}
         if "cover_waiting" not in book_cols:
             conn.execute("ALTER TABLE books ADD COLUMN cover_waiting INTEGER NOT NULL DEFAULT 0")
+        conn.execute("UPDATE books SET cover_waiting = 0")
 
 
 @contextmanager
