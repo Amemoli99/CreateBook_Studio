@@ -7,7 +7,6 @@ async function api(url, { method = "GET", body, form } = {}) {
     opts.body = JSON.stringify(body);
   }
   const res = await fetch(url, opts);
-  if (res.status === 401) { location.href = "/login"; throw new Error("Sessione scaduta"); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || data.detail || `Errore ${res.status}`);
   return data;

@@ -5,7 +5,7 @@ from fastapi import HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from .db import one, owned_book, owned_page
+from .db import execute, one, owned_book, owned_page
 
 BASE = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=BASE / "templates")
@@ -27,15 +27,13 @@ templates.env.globals["recent_books"] = recent_books
 MAX_UPLOAD = 25 * 1024 * 1024
 
 
-class NotLoggedIn(Exception):
-    pass
-
-
-def current_user(request: Request) -> dict:
-    uid, version = request.session.get("uid"), request.session.get("v")
-    user = one("SELECT id, username, session_version FROM users WHERE id = ?", uid) if uid else None
-    if not user or user["session_version"] != version:
-        raise NotLoggedIn()
+def current_user() -> dict:
+    """L'app gira solo su questo computer e non ha login: tutto appartiene al proprietario locale.
+    Se esiste già un account (versioni precedenti con login) si usa quello, così i libri restano."""
+    user = one("SELECT id, username FROM users ORDER BY id LIMIT 1")
+    if not user:
+        execute("INSERT INTO users (username, password_hash) VALUES ('locale', '')")
+        user = one("SELECT id, username FROM users ORDER BY id LIMIT 1")
     return user
 
 

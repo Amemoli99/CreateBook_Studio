@@ -39,7 +39,7 @@ Al primo avvio il file controlla:
 2. Prepara l'ambiente e installa le librerie (qualche minuto, solo la prima volta).
 3. **Claude Code** e **Codex CLI**: se mancano ti mostra i comandi per installarli (vedi sotto). L'app parte comunque.
 
-Poi si apre il browser su http://127.0.0.1:8000. Al primo accesso crei username e password per l'app. L'app è raggiungibile **solo da questo computer**.
+Poi si apre il browser su http://127.0.0.1:8000, direttamente sulla pagina dei libri: non serve nessun login, perché l'app è raggiungibile **solo da questo computer** (e accetta solo richieste fatte dalle sue pagine).
 
 **Solo su Mac, la prima volta:** macOS può bloccare `avvia.command` perché scaricato da internet ("non può essere aperto perché Apple non può verificarlo"). Fai **clic destro (o Ctrl+clic) → Apri → Apri**. In alternativa: Impostazioni di Sistema → Privacy e sicurezza → **Apri comunque**. Serve una volta sola.
 

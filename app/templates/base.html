@@ -17,8 +17,6 @@
       <a href="/settings" class="{{ 'active' if request.url.path == '/settings' }}">Impostazioni</a>
     </nav>
     <div class="spacer"></div>
-    <span class="muted small">{{ user.username }}</span>
-    <form method="post" action="/logout"><button class="btn ghost sm" title="Esci dall'account (l'app resta accesa)">Esci</button></form>
     <button class="btn sm" onclick="closeApp()" title="Spegne l'app e chiude la finestra del terminale">⏻ Chiudi app</button>
   </header>
   <div class="container app-layout">

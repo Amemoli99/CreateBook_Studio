@@ -1,7 +1,6 @@
-"""Percorsi, impostazioni modificabili dalla pagina Impostazioni e segreto di sessione."""
+"""Percorsi e impostazioni modificabili dalla pagina Impostazioni."""
 import json
 import os
-import secrets
 import threading
 from pathlib import Path
 
@@ -10,7 +9,6 @@ DATA_DIR = Path(os.environ.get("DATA_DIR", ROOT / "data")).resolve()
 IMAGES_DIR = DATA_DIR / "images"
 DB_PATH = DATA_DIR / "app.db"
 SETTINGS_PATH = DATA_DIR / "settings.json"
-SECRET_PATH = DATA_DIR / "secret.key"
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 IMAGES_DIR.mkdir(parents=True, exist_ok=True)
@@ -51,13 +49,3 @@ def save_settings(changes: dict) -> dict:
         except OSError:
             pass
     return current
-
-
-def session_secret() -> str:
-    if not SECRET_PATH.exists():
-        SECRET_PATH.write_text(secrets.token_urlsafe(48), "utf-8")
-        try:
-            os.chmod(SECRET_PATH, 0o600)
-        except OSError:
-            pass
-    return SECRET_PATH.read_text("utf-8").strip()
