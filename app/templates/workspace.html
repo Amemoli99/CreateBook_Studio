@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }} · Coloring Book Studio{% endblock %}
+{% block content %}
+<div class="ws-head">
+  <div class="title">
+    <h1 id="book-title">{{ book.title }}</h1>
+    <p class="muted" id="book-subtitle" style="margin:4px 0 0">{{ book.subtitle }}</p>
+  </div>
+  <button class="btn primary" id="btn-generate">Genera pagine</button>
+  <button class="btn hidden" id="btn-stop">Interrompi</button>
+  <button class="btn" id="btn-cover">Copertina</button>
+  <button class="btn" id="btn-listing">Scheda Amazon</button>
+  <button class="btn ghost" id="btn-edit">Modifica dati</button>
+</div>
+
+<div class="ws">
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <section class="card term claude">
+      <div class="term-head"><span class="dots"><i></i><i></i><i></i></span><b>claude</b><span class="muted">— progetta e controlla</span></div>
+      <div class="term-body" id="claude-log"></div>
+      <div class="typing hidden" id="claude-typing"><span class="spinner"></span> Claude sta pensando…</div>
+      <form class="term-input" id="chat">
+        <textarea id="chat-input" rows="1" placeholder="Scrivi a Claude… es. «rendi la pagina 4 più semplice» o «aggiungi una pagina con un drago che legge»"></textarea>
+        <button class="btn primary">Invia</button>
+      </form>
+    </section>
+
+    <section class="card term openai">
+      <div class="term-head"><span class="dots"><i></i><i></i><i></i></span><b>openai</b><span class="muted" id="mode-label"></span></div>
+      <div class="term-body" id="openai-log"></div>
+      <div class="pending hidden" id="pending">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <b id="pending-label" style="color:var(--openai)"></b>
+          <span class="spacer"></span>
+          <button class="btn sm" id="pending-copy">Copia prompt</button>
+          <a class="btn sm" href="https://chatgpt.com/" target="_blank" rel="noopener">Apri ChatGPT ↗</a>
+        </div>
+        <pre id="pending-prompt"></pre>
+        <label class="drop" id="drop">
+          <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" id="drop-input">
+          Trascina qui l'immagine generata in ChatGPT, oppure clicca per sceglierla
+        </label>
+      </div>
+    </section>
+  </div>
+
+  <section>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <h2>Pagine</h2>
+      <span class="muted small" id="page-stats"></span>
+      <span class="spacer"></span>
+      <button class="btn sm" id="btn-select">Seleziona</button>
+      <button class="btn sm" id="btn-add">+ Pagina</button>
+    </div>
+    <div class="progress" style="margin:0 0 12px"><div id="progress" style="width:0"></div></div>
+    <div class="toolbar">
+      <div class="seg" id="filters">
+        <button data-f="all" class="on">Tutte</button>
+        <button data-f="in">Nel libro</button>
+        <button data-f="out">Escluse</button>
+        <button data-f="rejected">Da rivedere</button>
+        <button data-f="empty">Senza immagine</button>
+      </div>
+    </div>
+    <div class="bulkbar hidden" id="bulkbar">
+      <span id="bulk-count">0 selezionate</span>
+      <button class="btn sm" data-bulk="all">Tutte</button>
+      <button class="btn sm" data-bulk="none">Nessuna</button>
+      <span class="spacer"></span>
+      <button class="btn sm green" data-bulk="include">Metti nel libro</button>
+      <button class="btn sm" data-bulk="exclude">Togli dal libro</button>
+      <button class="btn sm danger" data-bulk="discard">Scarta immagini</button>
+      <button class="btn sm danger" data-bulk="delete">Elimina pagine</button>
+    </div>
+    <div class="pages" id="pages"></div>
+  </section>
+</div>
+
+<section class="section card pad">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <h2>Pubblicazione su Amazon KDP</h2>
+    <span class="spacer"></span>
+    <a class="btn green" id="dl-interior" href="/books/{{ book.id }}/interior.pdf">Scarica PDF interni</a>
+    <a class="btn green" id="dl-cover" href="/books/{{ book.id }}/cover.pdf">Scarica PDF copertina</a>
+  </div>
+  <p class="muted small" id="print-info" style="margin:10px 0 0"></p>
+  <div class="listing-grid" style="margin-top:18px">
+    <div>
+      <label>Copertina</label>
+      <div id="cover-box" class="muted small">Non ancora generata.</div>
+    </div>
+    <div id="listing-box"><label>Scheda Amazon</label><p class="muted small">Premi «Scheda Amazon» per farla scrivere a Claude.</p></div>
+  </div>
+  <div class="alert info small" style="margin-top:18px">
+    Su KDP, alla domanda sui contenuti generati con l'AI, rispondi <b>sì</b> per le immagini. Prima di caricare la copertina,
+    controlla le misure con il calcolatore copertine di KDP. Ordina una copia di prova prima di pubblicare.
+  </div>
+</section>
+
+<!-- Dettaglio pagina -->
+<div class="modal hidden" id="page-modal">
+  <div class="card sheet">
+    <div class="img" id="pm-img"></div>
+    <div class="side">
+      <div style="display:flex;align-items:center;gap:10px"><h3 id="pm-title" style="flex:1"></h3><span id="pm-badge"></span>
+        <button class="btn ghost sm" data-close>✕</button></div>
+      <ul class="problems" id="pm-problems"></ul>
+      <div><label for="pm-name">Nome</label><input id="pm-name"></div>
+      <div><label for="pm-scene">Scena (in inglese, la usa il disegnatore)</label><textarea id="pm-scene" rows="6"></textarea></div>
+      <label class="inbook-switch" id="pm-inbook-wrap">
+        <input type="checkbox" id="pm-inbook"> <span>Questa immagine va nel libro</span>
+      </label>
+      <p class="muted small" id="pm-claude" style="margin:-6px 0 0"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="pm-save">Salva</button>
+        <button class="btn primary" id="pm-regen">Salva e rigenera</button>
+        <button class="btn danger" id="pm-discard">Scarta immagine</button>
+        <button class="btn danger ghost" id="pm-delete">Elimina pagina</button>
+      </div>
+      <div class="pending" id="pm-upload-box" style="border-radius:10px;border:1px solid var(--border)">
+        <span class="small muted">Hai già un'immagine per questa pagina? Caricala qui: Claude la controllerà.</span>
+        <label class="drop"><input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" id="pm-upload">Scegli immagine</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Dati del libro -->
+<div class="modal hidden" id="book-modal">
+  <form class="card pad" style="width:min(640px,100%)" id="book-form">
+    <div style="display:flex;align-items:center;margin-bottom:12px"><h3 style="flex:1">Dati del libro</h3><button type="button" class="btn ghost sm" data-close>✕</button></div>
+    <div class="field"><label>Titolo</label><input name="title"></div>
+    <div class="field"><label>Sottotitolo</label><input name="subtitle"></div>
+    <div class="field"><label>Autore</label><input name="author"></div>
+    <div class="field"><label>Regole di stile (inglese)</label><textarea name="style_rules" rows="4"></textarea></div>
+    <div class="field"><label>Scena di copertina (inglese)</label><textarea name="cover_scene" rows="3"></textarea></div>
+    <div style="display:flex;gap:8px"><button class="btn primary">Salva</button><span class="spacer"></span>
+      <button type="button" class="btn danger" id="book-delete">Elimina libro</button></div>
+  </form>
+</div>
+
+<div class="modal lightbox hidden" id="lightbox"><img alt=""></div>
+
+<script>window.BOOK_ID = "{{ book.id }}";</script>
+<script src="/static/workspace.js"></script>
+{% endblock %}

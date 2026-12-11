@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Coloring Book Studio{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/common.js"></script>
+</head>
+<body>
+{% if user %}
+  <header class="topbar">
+    <a class="brand" href="/"><span class="logo">🖍️</span><span>Coloring Book Studio</span></a>
+    <nav class="nav">
+      <a href="/" class="{{ 'active' if request.url.path == '/' or request.url.path.startswith('/books') }}">Libri</a>
+      <a href="/settings" class="{{ 'active' if request.url.path == '/settings' }}">Impostazioni</a>
+    </nav>
+    <div class="spacer"></div>
+    <span class="muted small">{{ user.username }}</span>
+    <form method="post" action="/logout"><button class="btn ghost sm">Esci</button></form>
+  </header>
+  <main class="container">{% block content %}{% endblock %}</main>
+{% else %}
+  {% block auth %}{% endblock %}
+{% endif %}
+</body>
+</html>

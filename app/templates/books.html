@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="books-grid">
+  <section>
+    <h1>I tuoi libri</h1>
+    <p class="muted" style="margin:6px 0 20px">Ogni libro ha la sua area di lavoro con i pannelli Claude e OpenAI.</p>
+    {% if books %}
+    <div class="book-list">
+      {% for b in books %}
+      <a class="card book-card" href="/books/{{ b.id }}">
+        {% if b.cover_file %}<img src="/images/{{ b.cover_file }}" alt="" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;margin-bottom:12px">{% endif %}
+        <h3>{{ b.title }}</h3>
+        <p class="muted small" style="margin:4px 0 0">{{ b.subtitle }}</p>
+        <p class="muted small" style="margin:8px 0 0">{{ b.age }} · {{ b.language }} · {{ b.done }}/{{ b.total }} pagine pronte</p>
+        <div class="progress"><div style="width: {{ (100 * b.done / b.total) if b.total else 0 }}%"></div></div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card pad muted">Nessun libro ancora. Crea il primo con il modulo qui a fianco.</div>
+    {% endif %}
+  </section>
+
+  <aside class="card pad">
+    <h2 style="margin-bottom:4px">Nuovo libro</h2>
+    <p class="muted small" style="margin:0 0 16px">Claude prepara titolo, stile e l'elenco delle scene. Ci vuole circa un minuto.</p>
+    {% if settings.openai_mode == 'manual' %}
+    <div class="alert info small">Modalità OpenAI: <b>manuale</b> (copi i prompt in ChatGPT). Puoi cambiarla nelle Impostazioni.</div>
+    {% endif %}
+    <form id="new-book">
+      <div class="field"><label for="theme">Tema</label>
+        <textarea id="theme" rows="2" required minlength="3" placeholder="Es. dinosauri simpatici che fanno sport"></textarea></div>
+      <div class="row">
+        <div class="field"><label for="age">Età</label>
+          <select id="age">{% for a in ages %}<option {{ 'selected' if a == '4-8 anni' }}>{{ a }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="language">Lingua</label>
+          <select id="language">{% for l in languages %}<option>{{ l }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="pages">Disegni</label><input id="pages" type="number" min="10" max="80" value="30"></div>
+        <div class="field"><label for="author">Autore</label><input id="author" placeholder="Nome sulla copertina"></div>
+      </div>
+      <div class="field"><label for="notes">Note per Claude (facoltative)</label>
+        <textarea id="notes" rows="2" placeholder="Es. un piccolo T-rex di nome Rocco in tutte le pagine"></textarea></div>
+      <div id="new-error" class="alert error hidden"></div>
+      <button class="btn primary" style="width:100%" id="new-submit">Chiedi a Claude di progettarlo</button>
+      <p class="muted small" style="margin:10px 0 0">KDP richiede almeno 24 pagine: con 10 disegni o più il libro le raggiunge (ogni disegno ha il retro bianco).</p>
+    </form>
+  </aside>
+</div>
+<script>
+document.getElementById("new-book").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("new-submit"), err = document.getElementById("new-error");
+  err.classList.add("hidden");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Claude sta progettando il libro…';
+  try {
+    const v = (id) => document.getElementById(id).value;
+    const { id } = await api("/api/books", { method: "POST", body: {
+      theme: v("theme"), age: v("age"), language: v("language"), pages: Number(v("pages")), notes: v("notes"), author: v("author"),
+    }});
+    location.href = "/books/" + id;
+  } catch (ex) {
+    err.textContent = ex.message; err.classList.remove("hidden");
+    btn.disabled = false; btn.textContent = "Chiedi a Claude di progettarlo";
+  }
+});
+</script>
+{% endblock %}

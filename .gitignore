@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+*.pyc
+# dati locali: database, immagini, impostazioni con la chiave OpenAI, segreto di sessione
+data/
