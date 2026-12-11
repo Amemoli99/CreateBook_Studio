@@ -1,7 +1,6 @@
-{% extends "base.html" %}
-{% block title %}Amazon · {{ book.title }}{% endblock %}
-{% block content %}
-{% include "book/_header.html" %}
+{% extends "book/_layout.html" %}
+{% block page_title %}Amazon{% endblock %}
+{% block book_content %}
 
 <div class="pub-bar">
   <div id="preflight-banner" class="small muted">Controllo del libro…</div>

@@ -1,7 +1,6 @@
-{% extends "base.html" %}
-{% block title %}Post-produzione · {{ book.title }}{% endblock %}
-{% block content %}
-{% include "book/_header.html" %}
+{% extends "book/_layout.html" %}
+{% block page_title %}Post-produzione{% endblock %}
+{% block book_content %}
 
 <nav class="subtabs" id="subtabs">
   <button data-sub="pages" class="on">Pagine e ritocco</button>

@@ -15,6 +15,7 @@ function showSub(name) {
   document.querySelectorAll("#subtabs button").forEach((b) => b.classList.toggle("on", b.dataset.sub === name));
   document.querySelectorAll("[data-panel]").forEach((p) => p.classList.toggle("hidden", p.dataset.panel !== name));
   history.replaceState(null, "", "#" + name);
+  window.markSection(name);
   if (name === "cover") refreshCoverPreview();
   if (name === "check") { runCheck(); $("interior-pdf").src = `/books/${BOOK}/interior.pdf?inline=1&t=${Date.now()}`; }
 }
@@ -214,4 +215,9 @@ $("run-check").onclick = runCheck;
 load().then(() => {
   const sub = (location.hash || "#pages").slice(1);
   showSub(["pages", "layout", "cover", "check"].includes(sub) ? sub : "pages");
+});
+// Clic su una sezione nel menu laterale
+window.addEventListener("hashchange", () => {
+  const sub = location.hash.slice(1);
+  if (["pages", "layout", "cover", "check"].includes(sub)) showSub(sub);
 });

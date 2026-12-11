@@ -109,18 +109,28 @@ import os, subprocess, sys, time
 if os.fork():          # il genitore esce subito: lo script può terminare
     sys.exit(0)
 os.setsid()            # nessun terminale associato: il Terminale non lo conta come processo attivo
-time.sleep(1)
+time.sleep(0.3)
+# Chiude la finestra solo quando il Terminale ha davvero finito (scheda non più "occupata"):
+# se la chiudesse prima, il Terminale chiederebbe conferma e la finestra resterebbe aperta.
 script = """
 on run argv
   set target to item 1 of argv
   tell application "Terminal"
-    repeat with w in windows
-      repeat with t in tabs of w
-        if tty of t is target then
-          close w
-          return
-        end if
+    repeat 40 times
+      set found to false
+      repeat with w in windows
+        repeat with t in tabs of w
+          if tty of t is target then
+            set found to true
+            if not (busy of t) then
+              close w
+              return
+            end if
+          end if
+        end repeat
       end repeat
+      if not found then return
+      delay 0.25
     end repeat
   end tell
 end run

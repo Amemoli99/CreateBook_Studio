@@ -16,6 +16,7 @@ function showSub(name) {
   document.querySelectorAll("#subtabs button").forEach((b) => b.classList.toggle("on", b.dataset.sub === name));
   document.querySelectorAll("[data-panel]").forEach((p) => p.classList.toggle("hidden", p.dataset.panel !== name));
   history.replaceState(null, "", "#" + name);
+  window.markSection(name);
 }
 $("subtabs").addEventListener("click", (e) => { const b = e.target.closest("[data-sub]"); if (b) showSub(b.dataset.sub); });
 
@@ -180,4 +181,9 @@ async function savePublishing(changes, savedId) {
 load().then(() => {
   const sub = (location.hash || "#listing").slice(1);
   showSub(["listing", "prices", "upload", "status"].includes(sub) ? sub : "listing");
+});
+// Clic su una sezione nel menu laterale
+window.addEventListener("hashchange", () => {
+  const sub = location.hash.slice(1);
+  if (["listing", "prices", "upload", "status"].includes(sub)) showSub(sub);
 });

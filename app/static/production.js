@@ -303,5 +303,13 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModals(); });
 
+// Menu laterale: evidenzia la sezione visibile (pannelli o illustrazione di copertina).
+const sectionObserver = new IntersectionObserver((entries) => {
+  const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+  if (visible) window.markSection(visible.target.id);
+}, { threshold: [0.25, 0.6] });
+["work", "cover-art"].forEach((id) => sectionObserver.observe($(id)));
+window.markSection(location.hash === "#cover-art" ? "cover-art" : "work");
+
 refresh();
 setInterval(() => { if (!document.hidden) refresh(); }, 2500);

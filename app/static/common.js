@@ -27,21 +27,30 @@ async function copyText(text, btn) {
 // Se nessuna scheda si rifà viva entro pochi secondi, l'app si spegne e chiude il terminale.
 (function () {
   let closed = false;
-  const ping = () => { if (!closed) fetch("/api/ping", { cache: "no-store" }).catch(() => {}); };
+  let busy = false;  // ultimo stato noto: l'app sta generando o controllando pagine?
+  const ping = () => {
+    if (closed) return;
+    fetch("/api/ping", { cache: "no-store" }).then((r) => r.json()).then((d) => { busy = !!d.busy; }).catch(() => {});
+  };
   ping();
   setInterval(ping, 10000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) ping(); });
   window.addEventListener("pagehide", () => { if (!closed) navigator.sendBeacon("/api/bye"); });
 
   window.closeApp = async function () {
-    let busy = false;
-    try { busy = (await (await fetch("/api/ping", { cache: "no-store" })).json()).busy; } catch (e) { /* già spenta */ }
+    // La conferma va chiesta subito, dentro il clic: Safari può bloccarla se arriva dopo un'attesa.
     const msg = busy
       ? "L'app sta ancora lavorando (generazione o controllo di pagine). Se la chiudi ora, le pagine in corso andranno rifatte. Chiudere lo stesso?"
       : "Chiudere l'app? Si chiuderà anche la finestra del terminale.";
     if (!confirm(msg)) return;
     closed = true;
-    try { await api("/api/shutdown", { method: "POST" }); } catch (e) { /* già spenta */ }
+    try {
+      // keepalive: la richiesta parte anche se poi la scheda viene chiusa subito.
+      await fetch("/api/shutdown", { method: "POST", keepalive: true, headers: { "X-Requested-With": "studio" } });
+    } catch (e) { /* già spenta */ }
+    // ferma ogni aggiornamento periodico della pagina
+    const maxId = setInterval(() => {}, 1000);
+    for (let i = 1; i <= maxId; i++) clearInterval(i);
     document.body.innerHTML = `
       <div class="auth"><div class="box" style="text-align:center">
         <div class="logo" style="margin:0 auto 14px;width:52px;height:52px;font-size:28px;border-radius:14px">🖍️</div>
@@ -51,3 +60,8 @@ async function copyText(text, btn) {
       </div></div>`;
   };
 })();
+
+// Menu laterale del libro: evidenzia la sezione aperta.
+window.markSection = function (key) {
+  document.querySelectorAll(".phase.active [data-side-sub]").forEach((a) => a.classList.toggle("on", a.dataset.sideSub === key));
+};
