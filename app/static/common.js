@@ -17,7 +17,14 @@ function esc(s) {
 }
 
 async function copyText(text, btn) {
-  await navigator.clipboard.writeText(text);
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
+    // Nella finestra dell'app (WebKit/WebView2) gli appunti moderni possono mancare: metodo classico.
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+  }
   if (btn) { const old = btn.textContent; btn.textContent = "Copiato ✓"; setTimeout(() => (btn.textContent = old), 1500); }
 }
 

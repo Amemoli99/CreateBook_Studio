@@ -49,6 +49,14 @@
     <input type="hidden" name="codex_bin" value="{{ s.codex_bin }}">
   </section>
 </div>
+<section class="card pad section">
+  <h2>Come si apre l'app</h2>
+  <div class="field" style="margin:10px 0 0">
+    <label><input type="radio" name="window_mode" value="app" style="width:auto" {{ 'checked' if s.window_mode != 'browser' }}> Finestra dell'app (consigliato): ha la sua icona nella barra delle applicazioni o nel Dock, si chiude con la finestra</label>
+    <label style="margin-top:8px"><input type="radio" name="window_mode" value="browser" style="width:auto" {{ 'checked' if s.window_mode == 'browser' }}> Scheda del browser predefinito</label>
+  </div>
+  <p class="muted small" style="margin:8px 0 0">Vale dal prossimo avvio. Se la finestra non si può aprire, l'app usa da sola il browser.</p>
+</section>
 <div style="margin-top:16px"><button class="btn primary">Salva impostazioni</button></div>
 </form>
 

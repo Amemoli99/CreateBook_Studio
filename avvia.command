@@ -18,12 +18,12 @@ echo
 echo "  ==== Coloring Book Studio ===="
 echo
 
-# --- 1. Python 3.10 o più recente ------------------------------------------------
+# --- 1. Python 3.11 o più recente ------------------------------------------------
 PY=""
-for cand in python3.13 python3.12 python3.11 python3.10 python3 \
+for cand in python3.13 python3.12 python3.11 python3 \
             /Library/Frameworks/Python.framework/Versions/Current/bin/python3; do
   if command -v "$cand" >/dev/null 2>&1 &&
-     "$cand" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' >/dev/null 2>&1; then
+     "$cand" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' >/dev/null 2>&1; then
     PY="$(command -v "$cand")"
     break
   fi
@@ -31,7 +31,7 @@ done
 
 if [ -z "$PY" ]; then
   if command -v python3 >/dev/null 2>&1 && python3 --version >/dev/null 2>&1; then
-    echo "  [!] Python trovato ma troppo vecchio ($(python3 --version 2>&1)): serve 3.10 o più recente."
+    echo "  [!] Python trovato ma troppo vecchio ($(python3 --version 2>&1)): serve 3.11 o più recente."
   else
     echo "  [!] Python non è installato su questo computer."
   fi
@@ -52,7 +52,7 @@ echo "  [ok] $("$PY" --version 2>&1)"
 
 # --- 2. Ambiente e librerie --------------------------------------------------------
 VENV_PY=".venv/bin/python"
-if [ -x "$VENV_PY" ] && ! "$VENV_PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' >/dev/null 2>&1; then
+if [ -x "$VENV_PY" ] && ! "$VENV_PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' >/dev/null 2>&1; then
   rm -rf .venv   # ambiente creato con un Python vecchio: lo rifaccio
 fi
 if [ ! -x "$VENV_PY" ]; then
@@ -92,7 +92,7 @@ echo "  si avvia senza la finestra del Terminale."
 
 # --- 5. Avvio -----------------------------------------------------------------------
 echo
-echo "  Avvio dell'app: si aprirà il browser."
+echo "  Avvio dell'app: si aprirà la sua finestra."
 echo "  Quando chiudi l'app (pulsante «Chiudi app» o chiusura del browser) questa finestra si chiude da sola."
 echo
 "$VENV_PY" run.py
