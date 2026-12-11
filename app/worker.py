@@ -20,6 +20,10 @@ def is_manual() -> bool:
     return load_settings()["openai_mode"] == "manual"
 
 
+def any_running() -> bool:
+    return bool(_running)
+
+
 def is_running(book_id: str) -> bool:
     return book_id in _running
 
