@@ -1,0 +1,13 @@
+<div class="book-head">
+  <div class="title">
+    <a href="/" class="muted small" style="text-decoration:none">← Libri</a>
+    <h1 id="book-title">{{ book.title }}</h1>
+    <p class="muted" id="book-subtitle" style="margin:4px 0 0">{{ book.subtitle }}</p>
+  </div>
+  <span class="badge status-{{ book_status }}" title="Stato della pubblicazione">{{ status_label }}</span>
+</div>
+<nav class="tabs" aria-label="Fasi del libro">
+  {% for key, label, suffix in tabs %}
+  <a href="/books/{{ book.id }}{{ suffix }}" class="{{ 'on' if tab == key }}"><span class="n">{{ loop.index }}</span>{{ label }}</a>
+  {% endfor %}
+</nav>

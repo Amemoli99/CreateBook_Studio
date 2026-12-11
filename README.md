@@ -79,22 +79,31 @@ Da terminale puoi avviare l'app anche con `./avvia.sh` (Mac e Linux).
 
 ## Come si usa
 
-1. **Libri → Nuovo libro**: tema, età, lingua, numero di disegni (almeno 10), autore. Claude prepara titolo, stile e scene.
-2. Nell'area di lavoro controlla le scene a destra. Chiedi modifiche a Claude nel suo pannello, ad esempio:
-   - *"rendi la pagina 4 più semplice, è per bambini piccoli"*
-   - *"aggiungi una pagina con un drago che legge un libro"*
-   - *"cambia il sottotitolo in …"*
-3. **Genera pagine**: guarda i due pannelli lavorare. Le pagine che Claude scarta vengono riprovate in automatico (numero di tentativi nelle Impostazioni).
-4. **Decidi tu cosa va nel libro.** Claude dà solo un parere: le pagine che approva vengono proposte "Nel libro", quelle che scarta restano fuori. Poi:
-   - il pulsante **Nel libro** su ogni pagina la mette o la toglie dal PDF (le pagine fuori dal libro appaiono sbiadite);
-   - **Scarta immagine** (nel dettaglio della pagina) elimina il disegno dal disco: la pagina torna "da fare" e puoi rigenerarla oppure eliminarla;
-   - **Seleziona** permette di agire su più pagine insieme: metti nel libro, togli dal libro, scarta immagini, elimina pagine;
-   - i filtri mostrano Tutte, Nel libro, Escluse, Da rivedere, Senza immagine;
-   - puoi anche chiederlo a Claude in chat: *"togli dal libro la pagina 7"*, *"scarta l'immagine della pagina 3"*.
+Dalla pagina **Libri** crei un libro: tema, età, lingua, numero di disegni (almeno 10), autore. Claude prepara titolo, stile e scene.
+Ogni libro ha **tre schede**, una per fase di lavoro.
 
-   Nel PDF finiscono **solo** le pagine con "Nel libro" attivo.
-5. **Copertina** e **Scheda Amazon**.
-6. **Scarica PDF interni** e **Scarica PDF copertina**, poi caricali su https://kdp.amazon.com.
+### 1. Produzione
+
+- I pannelli **claude** e **openai** lavorano insieme: Claude chiede un disegno, OpenAI lo produce, Claude lo controlla e fa rifare quelli con difetti.
+- Chiedi modifiche a Claude nel suo pannello, ad esempio *"rendi la pagina 4 più semplice"*, *"aggiungi una pagina con un drago che legge"*, *"togli dal libro la pagina 7"*.
+- **Decidi tu cosa va nel libro**: interruttore **Nel libro** su ogni pagina, **Scarta immagine** per eliminarla, **Seleziona** per agire su più pagine, filtri.
+- **Illustrazione copertina**: genera il disegno a colori della copertina.
+
+### 2. Post-produzione
+
+- **Pagine e ritocco**: trascina le pagine per cambiare l'ordine; per ogni pagina regola spessore delle linee, pulizia di puntini e sbavature, dimensione del disegno, soglia bianco/nero, rotazione e specchio, con anteprima e confronto con l'originale. L'originale resta sempre salvato: i ritocchi si possono cambiare o annullare. Puoi applicare le stesse impostazioni a tutte le pagine.
+- **Formato e pagine extra**: formato del libro (8,5×11, A4, 8×10, quadrato 8,5×8,5), disegni solo sul fronte, frontespizio, copyright, "Questo libro appartiene a", pagina prova colori, numeri di pagina, pagina finale di ringraziamento.
+- **Copertina**: colori, posizione e grandezza del titolo, sottotitolo e autore, testo e colore del retro, titolo sul dorso, con anteprima del PDF.
+- **Anteprima e controllo**: anteprima degli interni e **controllo pre-stampa** rispetto ai requisiti KDP (numero di pagine, risoluzione, toni di grigio, disegni che toccano i bordi, troppo nero, limiti della scheda, marchi protetti, prezzo).
+
+### 3. Amazon
+
+- **Scheda prodotto**: Claude la scrive, tu la correggi; contatori dei limiti KDP (titolo + sottotitolo 200, descrizione 4000, 7 parole chiave da 50 caratteri) e anteprima della descrizione.
+- **Prezzi e guadagno**: per Amazon.it, .de, .fr, .es, .nl, .co.uk e .com calcola guadagno a copia e prezzo minimo, togliendo l'IVA sui libri nei mercati europei. Il costo di stampa proposto è una **stima**: dopo aver caricato gli interni, KDP mostra quello esatto nella pagina Prezzi; inseriscilo e il calcolo diventa preciso.
+- **Caricamento su KDP**: i tre passaggi di KDP voce per voce, con i valori da copiare, i PDF da scaricare e le spunte per tenere il segno.
+- **Stato della pubblicazione**: bozza, pronto, caricato, in revisione, pubblicato, sospeso; ASIN, ISBN, data, note. Lo stato compare anche nella pagina Libri.
+
+**Perché il caricamento su KDP lo fai tu**: Amazon KDP non offre un'API pubblica per pubblicare libri e non consente di compilare il suo sito con programmi automatici (rischi l'account). L'app prepara tutto; su KDP copi, incolli e carichi i due PDF.
 
 ### Modalità per le immagini (Impostazioni)
 

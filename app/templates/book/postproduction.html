@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Post-produzione · {{ book.title }}{% endblock %}
+{% block content %}
+{% include "book/_header.html" %}
+
+<nav class="subtabs" id="subtabs">
+  <button data-sub="pages" class="on">Pagine e ritocco</button>
+  <button data-sub="layout">Formato e pagine extra</button>
+  <button data-sub="cover">Copertina</button>
+  <button data-sub="check">Anteprima e controllo</button>
+</nav>
+
+<!-- 1. Pagine e ritocco ----------------------------------------------------------------- -->
+<section data-panel="pages" class="pp-grid">
+  <div class="card pad">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+      <h2 style="flex:1">Ordine delle pagine</h2>
+      <span class="muted small" id="order-status"></span>
+    </div>
+    <p class="muted small" style="margin:0 0 14px">Trascina le pagine per cambiare l'ordine nel libro. Clicca una pagina per ritoccarla. Quelle sbiadite non sono nel libro (si sceglie nella Produzione).</p>
+    <div class="sortable" id="sortable"></div>
+  </div>
+
+  <aside class="card pad editor" id="editor">
+    <p class="muted" id="editor-empty">Seleziona una pagina a sinistra per ritoccarla.</p>
+    <div id="editor-body" class="hidden">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <h2 style="flex:1" id="ed-title"></h2>
+        <div class="seg"><button id="ed-show-after" class="on">Ritoccata</button><button id="ed-show-before">Originale</button></div>
+      </div>
+      <div class="ed-preview"><img id="ed-img" alt=""><span class="spinner hidden" id="ed-spin"></span></div>
+
+      <div class="ed-controls">
+        <label>Spessore delle linee <b id="v-thickness"></b></label>
+        <input type="range" min="-2" max="3" step="1" data-edit="thickness">
+        <label>Pulizia di puntini e sbavature <b id="v-clean"></b></label>
+        <input type="range" min="0" max="2" step="1" data-edit="clean">
+        <label>Dimensione del disegno <b id="v-scale"></b></label>
+        <input type="range" min="70" max="100" step="1" data-edit="scale">
+        <label>Soglia bianco/nero <b id="v-threshold"></b></label>
+        <input type="range" min="100" max="230" step="5" data-edit="threshold">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+          <button class="btn sm" id="ed-rotate">↻ Ruota</button>
+          <button class="btn sm" id="ed-flip">⇋ Specchia</button>
+          <button class="btn sm ghost" id="ed-defaults">Valori predefiniti</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+        <button class="btn primary" id="ed-apply">Applica alla pagina</button>
+        <button class="btn" id="ed-cancel">Annulla modifiche</button>
+      </div>
+      <details style="margin-top:12px">
+        <summary class="muted small" style="cursor:pointer">Applica a tutte le pagine nel libro…</summary>
+        <p class="muted small">Copia queste impostazioni su tutte le pagine nel libro (rotazione e specchio restano per pagina):</p>
+        <div class="checks">
+          <label><input type="checkbox" value="thickness" checked> Spessore</label>
+          <label><input type="checkbox" value="clean" checked> Pulizia</label>
+          <label><input type="checkbox" value="scale"> Dimensione</label>
+          <label><input type="checkbox" value="threshold"> Soglia</label>
+        </div>
+        <button class="btn sm" id="ed-apply-all">Applica a tutte</button>
+      </details>
+    </div>
+  </aside>
+</section>
+
+<!-- 2. Formato e pagine extra ------------------------------------------------------------ -->
+<section data-panel="layout" class="hidden">
+  <form class="card pad" id="layout-form" style="max-width:820px">
+    <h2>Formato e pagine extra</h2>
+    <p class="muted small">Cambiano gli interni e la copertina. Il numero di pagine e lo spessore del dorso si aggiornano da soli.</p>
+    <div class="field"><label for="trim">Formato del libro</label>
+      <select id="trim" name="trim">{% for key, t in trims.items() %}<option value="{{ key }}">{{ t.label }}</option>{% endfor %}</select></div>
+    <div class="toggles">
+      <label><input type="checkbox" name="single_sided"> <span><b>Disegni solo sul fronte</b> — retro bianco, i pennarelli non rovinano il disegno dopo (consigliato)</span></label>
+      <label><input type="checkbox" name="title_page"> <span><b>Frontespizio</b> con titolo, sottotitolo e autore</span></label>
+      <label><input type="checkbox" name="copyright_page"> <span><b>Pagina copyright</b> con nota sull'uso dell'AI</span></label>
+      <label><input type="checkbox" name="belongs_page"> <span><b>«Questo libro appartiene a…»</b></span></label>
+      <label><input type="checkbox" name="color_test_page"> <span><b>Pagina prova colori</b> con quadratini da colorare</span></label>
+      <label><input type="checkbox" name="page_numbers"> <span><b>Numeri di pagina</b> sotto i disegni</span></label>
+      <label><input type="checkbox" name="end_page"> <span><b>Pagina finale</b> di ringraziamento</span></label>
+    </div>
+    <div class="field"><label for="end_text">Testo della pagina finale</label><textarea id="end_text" name="end_text" rows="3" maxlength="600"></textarea>
+      <p class="muted small" style="margin:6px 0 0">Amazon vieta di offrire omaggi o sconti in cambio di recensioni: una semplice richiesta va bene.</p></div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="btn primary">Salva</button>
+      <span class="small" id="layout-info"></span>
+    </div>
+  </form>
+</section>
+
+<!-- 3. Copertina ------------------------------------------------------------------------- -->
+<section data-panel="cover" class="hidden pp-grid">
+  <form class="card pad" id="cover-form">
+    <h2>Grafica della copertina</h2>
+    <p class="muted small hidden" id="cover-missing">L'illustrazione si genera nella scheda Produzione («Illustrazione copertina»).</p>
+    <div class="row">
+      <div class="field"><label for="accent">Colore principale</label><input type="color" id="accent" name="accent"></div>
+      <div class="field"><label for="title_color">Colore del titolo</label><input type="color" id="title_color" name="title_color"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="band">Posizione del titolo</label>
+        <select id="band" name="band"><option value="top">In alto</option><option value="bottom">In basso</option></select></div>
+      <div class="field"><label for="title_size">Grandezza del titolo <b id="v-title-size"></b></label><input type="range" id="title_size" name="title_size" min="18" max="48"></div>
+    </div>
+    <div class="field"><label for="band_opacity">Trasparenza della fascia <b id="v-opacity"></b></label><input type="range" id="band_opacity" name="band_opacity" min="0" max="1" step="0.05"></div>
+    <div class="toggles">
+      <label><input type="checkbox" name="show_subtitle"> <span>Sottotitolo sul fronte</span></label>
+      <label><input type="checkbox" name="show_author"> <span>Autore sul fronte</span></label>
+      <label><input type="checkbox" name="spine_text"> <span>Titolo sul dorso <span class="muted small" id="spine-note"></span></span></label>
+    </div>
+    <div class="field"><label for="back_bg">Colore del retro</label><input type="color" id="back_bg" name="back_bg"></div>
+    <div class="field"><label for="back_text">Testo del retro</label>
+      <textarea id="back_text" name="back_text" rows="5" maxlength="1500" placeholder="Vuoto = descrizione della scheda Amazon"></textarea></div>
+    <button class="btn primary">Salva e aggiorna anteprima</button>
+  </form>
+  <div class="card pad">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <h2 style="flex:1">Anteprima copertina</h2>
+      <a class="btn sm" href="/books/{{ book.id }}/cover.pdf">Scarica PDF</a>
+    </div>
+    <p class="muted small" id="cover-geo"></p>
+    <iframe class="pdf" id="cover-pdf" title="Anteprima copertina"></iframe>
+  </div>
+</section>
+
+<!-- 4. Anteprima e controllo ---------------------------------------------------------------- -->
+<section data-panel="check" class="hidden pp-grid">
+  <div class="card pad">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <h2 style="flex:1">Controllo pre-stampa</h2>
+      <button class="btn sm" id="run-check">Ricontrolla</button>
+    </div>
+    <div id="checks"><p class="muted small">Controllo in corso…</p></div>
+  </div>
+  <div class="card pad">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <h2 style="flex:1">Anteprima degli interni</h2>
+      <a class="btn sm" href="/books/{{ book.id }}/interior.pdf">Scarica PDF</a>
+    </div>
+    <iframe class="pdf tall" id="interior-pdf" title="Anteprima interni"></iframe>
+  </div>
+</section>
+
+<script>window.BOOK_ID = "{{ book.id }}"; window.EDITS_DEFAULT = {{ edits_default | tojson }};</script>
+<script src="/static/postproduction.js"></script>
+{% endblock %}

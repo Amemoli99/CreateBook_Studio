@@ -65,16 +65,6 @@ def _open(data: bytes) -> Image.Image:
     return img.convert("RGB")
 
 
-def prepare_page(data: bytes, name: str) -> str:
-    """Porta il disegno a 300 DPI e lo rende in bianco e nero puro: con il tratto
-    l'ingrandimento seguito dalla soglia dà linee nitide in stampa."""
-    img = _open(data).convert("L")
-    img = ImageOps.pad(img, PAGE_PX, method=Image.Resampling.LANCZOS, color=255)
-    img = img.point(lambda v: 255 if v > 165 else 0).convert("1")
-    img.save(IMAGES_DIR / name, "PNG", optimize=True, dpi=(300, 300))
-    return name
-
-
 def prepare_cover(data: bytes, name: str) -> str:
     img = ImageOps.fit(_open(data), COVER_PX, method=Image.Resampling.LANCZOS)
     img.save(IMAGES_DIR / name, "PNG", optimize=True, dpi=(300, 300))

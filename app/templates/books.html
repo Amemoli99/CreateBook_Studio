@@ -9,6 +9,7 @@
       {% for b in books %}
       <a class="card book-card" href="/books/{{ b.id }}">
         {% if b.cover_file %}<img src="/images/{{ b.cover_file }}" alt="" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;margin-bottom:12px">{% endif %}
+        <span class="badge status-{{ b.status }}" style="margin-bottom:8px">{{ b.status_label }}</span>
         <h3>{{ b.title }}</h3>
         <p class="muted small" style="margin:4px 0 0">{{ b.subtitle }}</p>
         <p class="muted small" style="margin:8px 0 0">{{ b.age }} · {{ b.language }} · {{ b.done }}/{{ b.total }} pagine pronte</p>

@@ -34,7 +34,7 @@ function addEvents(events) {
     const div = document.createElement("div");
     div.className = `line ${e.who}`;
     div.innerHTML = `<span class="time">${time(e.created_at)}</span><span class="who">${esc(who)}</span>${esc(e.text)}` +
-      (e.image ? `<img src="/images/${encodeURIComponent(e.image)}" alt="" loading="lazy">` : "");
+      (e.image ? `<img src="/images/${encodeURIComponent(e.image)}" alt="" loading="lazy" onerror="this.remove()">` : "");
     box.appendChild(div);
     if (stick || firstLoad) {
       box.scrollTop = box.scrollHeight;
@@ -82,27 +82,11 @@ function renderBook() {
 
   const pr = state.print;
   const okPrint = pr.pages >= pr.min_pages;
-  $("print-info").textContent = `Nel PDF: ${pr.drawings} disegni (quelli con «Nel libro») → ${pr.pages} pagine di interni` +
-    (okPrint ? " (ok per KDP)." : ` — servono almeno ${pr.min_pages} pagine per KDP.`);
-  $("dl-interior").classList.toggle("hidden", !okPrint);
-  $("dl-cover").classList.toggle("hidden", !b.cover_file);
+  $("print-info").textContent = `Nel libro: ${pr.drawings} disegni → ${pr.pages} pagine di interni` +
+    (okPrint ? " (sopra il minimo di KDP)." : ` — servono almeno ${pr.min_pages} pagine per KDP.`);
   $("cover-box").innerHTML = b.cover_file
     ? `<img src="/images/${encodeURIComponent(b.cover_file)}" alt="Copertina" style="max-width:240px;border-radius:10px;cursor:zoom-in" data-zoom>`
-    : `<span class="muted small">Non ancora generata.</span>`;
-
-  const l = b.listing;
-  if (l) {
-    $("listing-box").innerHTML = `
-      <label>Scheda Amazon</label>
-      <div class="field copybox"><input readonly value="${esc(l.title)}"><button class="btn sm" data-copy="${esc(l.title)}">Copia</button></div>
-      <div class="field copybox"><input readonly value="${esc(l.subtitle)}"><button class="btn sm" data-copy="${esc(l.subtitle)}">Copia</button></div>
-      <div class="field"><div style="display:flex;align-items:center;margin-bottom:6px"><span class="muted small" style="flex:1">Descrizione</span>
-        <button class="btn sm" data-copy="${esc(l.description)}">Copia HTML</button></div><div class="desc">${l.description}</div></div>
-      <div class="field"><span class="muted small">Parole chiave (7 caselle KDP)</span><div class="kw" style="margin-top:6px">${l.keywords.map((k) => `<span>${esc(k)}</span>`).join("")}</div></div>
-      <div class="field"><span class="muted small">Categorie consigliate</span><ul class="small" style="margin:6px 0">${l.categories.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div>
-      <p class="small"><span class="muted">Età di lettura:</span> ${esc(l.reading_age)}</p>
-      <ul class="small muted">${l.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`;
-  }
+    : `<span class="muted small">Non ancora generata: premi «Illustrazione copertina».</span>`;
 
   const pending = state.pending;
   $("pending").classList.toggle("hidden", !pending);
@@ -152,14 +136,6 @@ async function action(btn, url, body) {
 $("btn-generate").onclick = (e) => action(e.currentTarget, `/api/books/${BOOK}/generate`);
 $("btn-stop").onclick = (e) => action(e.currentTarget, `/api/books/${BOOK}/stop`);
 $("btn-cover").onclick = (e) => action(e.currentTarget, `/api/books/${BOOK}/cover`);
-$("btn-listing").onclick = async (e) => {
-  const btn = e.currentTarget;
-  btn.innerHTML = '<span class="spinner"></span> Claude scrive…';
-  const poll = setInterval(refresh, 1500);
-  await action(btn, `/api/books/${BOOK}/listing`);
-  clearInterval(poll);
-  btn.textContent = "Scheda Amazon";
-};
 $("btn-add").onclick = async () => {
   const title = prompt("Nome della nuova pagina:");
   if (!title) return;
