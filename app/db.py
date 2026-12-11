@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS pages (
   status     TEXT NOT NULL DEFAULT 'todo',
   review     TEXT,
   attempts   INTEGER NOT NULL DEFAULT 0,
+  in_book    INTEGER NOT NULL DEFAULT 0,  -- 1 = va nel PDF (lo decidi tu; Claude lo propone)
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS events (
@@ -69,6 +70,14 @@ def init_db() -> None:
     with _connect() as conn:
         conn.execute("PRAGMA journal_mode = WAL")
         conn.executescript(SCHEMA)
+        # Migrazioni per database creati con versioni precedenti.
+        page_cols = {r[1] for r in conn.execute("PRAGMA table_info(pages)")}
+        if "in_book" not in page_cols:
+            conn.execute("ALTER TABLE pages ADD COLUMN in_book INTEGER NOT NULL DEFAULT 0")
+            conn.execute("UPDATE pages SET in_book = 1 WHERE status = 'ok' AND file IS NOT NULL")
+        book_cols = {r[1] for r in conn.execute("PRAGMA table_info(books)")}
+        if "cover_waiting" not in book_cols:
+            conn.execute("ALTER TABLE books ADD COLUMN cover_waiting INTEGER NOT NULL DEFAULT 0")
 
 
 @contextmanager
@@ -113,6 +122,14 @@ def owned_page(page_id: str, user_id: int):
     if page and owned_book(page["book_id"], user_id):
         return page
     return None
+
+
+BUSY = ("waiting", "generating", "reviewing")
+
+
+def in_print(page: dict) -> bool:
+    """Una pagina va nel libro solo se l'hai inclusa, ha un'immagine e non è in lavorazione."""
+    return bool(page["in_book"]) and bool(page["file"]) and page["status"] not in BUSY
 
 
 def update_page(page_id: str, **fields) -> None:

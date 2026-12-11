@@ -58,9 +58,17 @@ In **Impostazioni** premi "Verifica collegamento" per Claude e per OpenAI.
    - *"rendi la pagina 4 più semplice, è per bambini piccoli"*
    - *"aggiungi una pagina con un drago che legge un libro"*
    - *"cambia il sottotitolo in …"*
-3. **Genera pagine**: guarda i due pannelli lavorare. Le pagine scartate vengono riprovate in automatico (numero di tentativi nelle Impostazioni). Puoi aprire ogni pagina per modificarla, rigenerarla, approvarla comunque o eliminarla.
-4. **Copertina** e **Scheda Amazon**.
-5. **Scarica PDF interni** e **Scarica PDF copertina**, poi caricali su https://kdp.amazon.com.
+3. **Genera pagine**: guarda i due pannelli lavorare. Le pagine che Claude scarta vengono riprovate in automatico (numero di tentativi nelle Impostazioni).
+4. **Decidi tu cosa va nel libro.** Claude dà solo un parere: le pagine che approva vengono proposte "Nel libro", quelle che scarta restano fuori. Poi:
+   - il pulsante **Nel libro** su ogni pagina la mette o la toglie dal PDF (le pagine fuori dal libro appaiono sbiadite);
+   - **Scarta immagine** (nel dettaglio della pagina) elimina il disegno dal disco: la pagina torna "da fare" e puoi rigenerarla oppure eliminarla;
+   - **Seleziona** permette di agire su più pagine insieme: metti nel libro, togli dal libro, scarta immagini, elimina pagine;
+   - i filtri mostrano Tutte, Nel libro, Escluse, Da rivedere, Senza immagine;
+   - puoi anche chiederlo a Claude in chat: *"togli dal libro la pagina 7"*, *"scarta l'immagine della pagina 3"*.
+
+   Nel PDF finiscono **solo** le pagine con "Nel libro" attivo.
+5. **Copertina** e **Scheda Amazon**.
+6. **Scarica PDF interni** e **Scarica PDF copertina**, poi caricali su https://kdp.amazon.com.
 
 ### Modalità per le immagini (Impostazioni)
 

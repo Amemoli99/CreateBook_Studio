@@ -45,13 +45,33 @@
   </div>
 
   <section>
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
       <h2>Pagine</h2>
       <span class="muted small" id="page-stats"></span>
       <span class="spacer"></span>
+      <button class="btn sm" id="btn-select">Seleziona</button>
       <button class="btn sm" id="btn-add">+ Pagina</button>
     </div>
-    <div class="progress" style="margin:0 0 14px"><div id="progress" style="width:0"></div></div>
+    <div class="progress" style="margin:0 0 12px"><div id="progress" style="width:0"></div></div>
+    <div class="toolbar">
+      <div class="seg" id="filters">
+        <button data-f="all" class="on">Tutte</button>
+        <button data-f="in">Nel libro</button>
+        <button data-f="out">Escluse</button>
+        <button data-f="rejected">Da rivedere</button>
+        <button data-f="empty">Senza immagine</button>
+      </div>
+    </div>
+    <div class="bulkbar hidden" id="bulkbar">
+      <span id="bulk-count">0 selezionate</span>
+      <button class="btn sm" data-bulk="all">Tutte</button>
+      <button class="btn sm" data-bulk="none">Nessuna</button>
+      <span class="spacer"></span>
+      <button class="btn sm green" data-bulk="include">Metti nel libro</button>
+      <button class="btn sm" data-bulk="exclude">Togli dal libro</button>
+      <button class="btn sm danger" data-bulk="discard">Scarta immagini</button>
+      <button class="btn sm danger" data-bulk="delete">Elimina pagine</button>
+    </div>
     <div class="pages" id="pages"></div>
   </section>
 </div>
@@ -87,11 +107,15 @@
       <ul class="problems" id="pm-problems"></ul>
       <div><label for="pm-name">Nome</label><input id="pm-name"></div>
       <div><label for="pm-scene">Scena (in inglese, la usa il disegnatore)</label><textarea id="pm-scene" rows="6"></textarea></div>
+      <label class="inbook-switch" id="pm-inbook-wrap">
+        <input type="checkbox" id="pm-inbook"> <span>Questa immagine va nel libro</span>
+      </label>
+      <p class="muted small" id="pm-claude" style="margin:-6px 0 0"></p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn" id="pm-save">Salva</button>
         <button class="btn primary" id="pm-regen">Salva e rigenera</button>
-        <button class="btn" id="pm-approve">Approva comunque</button>
-        <button class="btn danger" id="pm-delete">Elimina</button>
+        <button class="btn danger" id="pm-discard">Scarta immagine</button>
+        <button class="btn danger ghost" id="pm-delete">Elimina pagina</button>
       </div>
       <div class="pending" id="pm-upload-box" style="border-radius:10px;border:1px solid var(--border)">
         <span class="small muted">Hai già un'immagine per questa pagina? Caricala qui: Claude la controllerà.</span>

@@ -11,6 +11,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 from .config import IMAGES_DIR
+from .db import in_print
 
 INCH = 72
 TRIM_W, TRIM_H = 8.5 * INCH, 11 * INCH
@@ -71,7 +72,7 @@ def _centered(c, text, font, size, y, max_w, cx, color=None) -> float:
 
 
 def build_interior(book: dict, pages: list[dict]) -> bytes:
-    ready = [p for p in pages if p["status"] == "ok" and p["file"]]
+    ready = [p for p in pages if in_print(p)]
     rights, belongs, ai_note = LABELS.get(book["language"], LABELS["English"])
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=(TRIM_W, TRIM_H))

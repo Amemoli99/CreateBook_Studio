@@ -16,8 +16,8 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import ai, claude_cli, images, kdp, worker
 from .config import IMAGES_DIR, load_settings, save_settings, session_secret
-from .db import (all_rows, book_pages, db, events_after, execute, init_db, log, one, owned_book, owned_page,
-                 parse_json, update_page)
+from .db import (BUSY, all_rows, book_pages, db, events_after, execute, in_print, init_db, log, one, owned_book,
+                 owned_page, parse_json, update_page)
 
 BASE = Path(__file__).resolve().parent
 init_db()
@@ -155,7 +155,7 @@ def logout(request: Request):
 def home(request: Request, user: dict = Depends(current_user)):
     books = all_rows(
         """SELECT b.*, (SELECT COUNT(*) FROM pages p WHERE p.book_id = b.id) AS total,
-                  (SELECT COUNT(*) FROM pages p WHERE p.book_id = b.id AND p.status = 'ok') AS done
+                  (SELECT COUNT(*) FROM pages p WHERE p.book_id = b.id AND p.in_book = 1 AND p.file IS NOT NULL) AS done
            FROM books b WHERE user_id = ? ORDER BY created_at DESC""",
         user["id"],
     )
@@ -309,10 +309,10 @@ def _pending(book: dict, pages: list[dict]) -> Optional[dict]:
 def book_state(book_id: str, after: int = 0, user: dict = Depends(current_user)):
     book = _book_or_404(book_id, user)
     pages = book_pages(book_id)
-    drawings = sum(1 for p in pages if p["status"] == "ok" and p["file"])
+    drawings = sum(1 for p in pages if in_print(p))
     return {
         "book": {**book, "listing": parse_json(book["listing"])},
-        "pages": [{**p, "review": parse_json(p["review"])} for p in pages],
+        "pages": [{**p, "review": parse_json(p["review"]), "in_print": in_print(p)} for p in pages],
         "events": events_after(book_id, after),
         "running": worker.is_running(book_id),
         "mode": load_settings()["openai_mode"],
@@ -403,7 +403,7 @@ async def cover_upload(book_id: str, file: UploadFile = File(...), user: dict = 
 def listing(book_id: str, user: dict = Depends(current_user)):
     book = _book_or_404(book_id, user)
     pages = book_pages(book_id)
-    titles = [p["title"] for p in pages if p["status"] == "ok"] or [p["title"] for p in pages]
+    titles = [p["title"] for p in pages if in_print(p)] or [p["title"] for p in pages]
     log(book_id, "claude", "claude", "Scrivo la scheda Amazon…")
     try:
         result = ai.write_listing(book, titles)
@@ -469,6 +469,15 @@ def _apply_actions(book_id: str, user: dict, actions: list[ai.Action]) -> None:
         elif a.type == "generate_all":
             to_generate = []
             log(book_id, "claude", "system", worker.start_book(book_id, user["id"]))
+        elif a.type in ("include_page", "exclude_page") and page:
+            if a.type == "include_page" and (not page["file"] or page["status"] in BUSY):
+                log(book_id, "claude", "system", f"La pagina {page['position']} non ha un'immagine pronta.")
+            else:
+                update_page(page["id"], in_book=int(a.type == "include_page"))
+                log(book_id, "claude", "system",
+                    f"Pagina {page['position']} {'messa nel' if a.type == 'include_page' else 'tolta dal'} libro.")
+        elif a.type == "discard_image" and page and page["file"] and page["status"] not in BUSY:
+            worker.discard_image(page["id"], who="claude")
         elif a.type == "make_cover":
             log(book_id, "claude", "system", worker.request_cover(book_id, user["id"]))
         elif a.type == "write_listing":
@@ -503,18 +512,76 @@ def _page_or_404(page_id: str, user: dict) -> dict:
 class PagePatch(BaseModel):
     title: Optional[str] = Field(None, max_length=100)
     scene: Optional[str] = Field(None, max_length=2000)
-    approve: Optional[bool] = None
+    in_book: Optional[bool] = None
+
+
+def _set_in_book(page: dict, value: bool) -> None:
+    if value and not page["file"]:
+        raise HTTPException(400, f"La pagina {page['position']} non ha ancora un'immagine.")
+    if value and page["status"] in BUSY:
+        raise HTTPException(400, f"La pagina {page['position']} è ancora in lavorazione.")
+    update_page(page["id"], in_book=int(value))
 
 
 @app.patch("/api/pages/{page_id}")
 def patch_page(page_id: str, body: PagePatch, user: dict = Depends(current_user)):
     page = _page_or_404(page_id, user)
     fields = {k: v.strip() for k, v in {"title": body.title, "scene": body.scene}.items() if v}
-    if body.approve and page["file"]:
-        fields["status"] = "ok"
-        log(page["book_id"], "claude", "system", f"Pagina {page['position']} approvata manualmente.")
     update_page(page_id, **fields)
+    if body.in_book is not None:
+        _set_in_book(page, body.in_book)
     return {"ok": True}
+
+
+@app.post("/api/pages/{page_id}/discard")
+def discard(page_id: str, user: dict = Depends(current_user)):
+    page = _page_or_404(page_id, user)
+    if page["status"] in BUSY:
+        return _error("Questa pagina è in lavorazione: aspetta che finisca.")
+    if not page["file"]:
+        return _error("Questa pagina non ha un'immagine.")
+    worker.discard_image(page_id)
+    return {"ok": True}
+
+
+class Bulk(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=200)
+    action: str
+
+
+@app.post("/api/books/{book_id}/bulk")
+def bulk(book_id: str, body: Bulk, user: dict = Depends(current_user)):
+    """Azioni su più pagine: include | exclude | discard | delete."""
+    _book_or_404(book_id, user)
+    pages = [p for p in book_pages(book_id) if p["id"] in set(body.ids)]
+    done, skipped = 0, 0
+    for p in pages:
+        if p["status"] in BUSY:
+            skipped += 1
+            continue
+        if body.action == "include":
+            if not p["file"]:
+                skipped += 1
+                continue
+            update_page(p["id"], in_book=1)
+        elif body.action == "exclude":
+            update_page(p["id"], in_book=0)
+        elif body.action == "discard":
+            if not p["file"]:
+                skipped += 1
+                continue
+            worker.discard_image(p["id"])
+        elif body.action == "delete":
+            execute("DELETE FROM pages WHERE id = ?", p["id"])
+            images.delete(p["file"])
+        else:
+            return _error("Azione non valida.")
+        done += 1
+    if body.action == "delete":
+        _renumber(book_id)
+    names = {"include": "messe nel libro", "exclude": "tolte dal libro", "discard": "con immagine scartata", "delete": "eliminate"}
+    log(book_id, "claude", "system", f"{done} pagine {names[body.action]}." + (f" {skipped} saltate." if skipped else ""))
+    return {"done": done, "skipped": skipped}
 
 
 @app.delete("/api/pages/{page_id}")
@@ -578,9 +645,9 @@ def _pdf(data: bytes, filename: str) -> Response:
 def interior_pdf(book_id: str, user: dict = Depends(current_user)):
     book = _book_or_404(book_id, user)
     pages = book_pages(book_id)
-    drawings = sum(1 for p in pages if p["status"] == "ok" and p["file"])
+    drawings = sum(1 for p in pages if in_print(p))
     if kdp.interior_page_count(drawings) < kdp.KDP_MIN_PAGES:
-        raise HTTPException(400, f"Servono almeno {(kdp.KDP_MIN_PAGES - 4) // 2} disegni approvati per KDP.")
+        raise HTTPException(400, f"Servono almeno {(kdp.KDP_MIN_PAGES - 4) // 2} disegni nel libro per KDP.")
     return _pdf(kdp.build_interior(book, pages), f"interni-{book_id[:8]}.pdf")
 
 
@@ -589,7 +656,7 @@ def cover_pdf(book_id: str, user: dict = Depends(current_user)):
     book = _book_or_404(book_id, user)
     if not book["cover_file"]:
         raise HTTPException(400, "Genera prima la copertina.")
-    drawings = sum(1 for p in book_pages(book_id) if p["status"] == "ok" and p["file"])
+    drawings = sum(1 for p in book_pages(book_id) if in_print(p))
     listing_data = parse_json(book["listing"])
     back = kdp.strip_html(listing_data["description"]) if listing_data else book["subtitle"]
     return _pdf(kdp.build_cover(book, kdp.interior_page_count(drawings), back), f"copertina-{book_id[:8]}.pdf")

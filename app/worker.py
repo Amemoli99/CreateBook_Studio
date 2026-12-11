@@ -69,6 +69,15 @@ def request_page(page_id: str, user_id: int) -> None:
     receive_image(page_id, data, user_id)
 
 
+def discard_image(page_id: str, who: str = "user") -> None:
+    """Elimina il disegno: la pagina torna da fare (puoi rigenerarla o eliminarla)."""
+    page = _page(page_id)
+    images.delete(page["file"])
+    update_page(page_id, file=None, status="todo", review=None, attempts=0, in_book=0)
+    log(page["book_id"], "claude", "system" if who == "user" else "claude",
+        f"Immagine della pagina {page['position']} scartata ed eliminata.")
+
+
 def receive_image(page_id: str, data: bytes, user_id: int) -> None:
     """Un'immagine è arrivata (dalle API o caricata da te): preparala e falla controllare a Claude."""
     page = _page(page_id)
@@ -88,19 +97,20 @@ def review(page_id: str, user_id: int) -> None:
     try:
         result = ai.review_page(page["file"], page["scene"], book["age"], book["style_rules"])
     except Exception as e:  # noqa: BLE001
-        update_page(page_id, status="rejected", review=json.dumps({"ok": False, "problems": [f"Controllo non riuscito: {e}"]}))
+        update_page(page_id, status="rejected", in_book=0,
+                    review=json.dumps({"ok": False, "problems": [f"Controllo non riuscito: {e}"]}))
         log(book["id"], "claude", "system", f"Non sono riuscito a controllare la pagina {page['position']}: {e}")
         return
 
     attempts = page["attempts"] + 1
     if result.ok:
-        update_page(page_id, status="ok", review=result.model_dump_json(), attempts=attempts)
-        log(book["id"], "claude", "claude", f"✓ Pagina {page['position']} approvata.", image=page["file"])
+        update_page(page_id, status="ok", review=result.model_dump_json(), attempts=attempts, in_book=1)
+        log(book["id"], "claude", "claude", f"✓ Pagina {page['position']} approvata e messa nel libro.", image=page["file"])
         return
 
     problems = "; ".join(result.problems) or "non adatta alla stampa"
     update_page(page_id, status="rejected", review=result.model_dump_json(), attempts=attempts,
-                scene=result.fixed_scene or page["scene"])
+                scene=result.fixed_scene or page["scene"], in_book=0)
     log(book["id"], "claude", "claude", f"✗ Pagina {page['position']}: {problems}", image=page["file"])
 
     settings = load_settings()
@@ -109,7 +119,7 @@ def review(page_id: str, user_id: int) -> None:
         update_page(page_id, status="todo")
         request_page(page_id, user_id)
     elif is_manual():
-        log(book["id"], "claude", "claude", "Ho riscritto la scena: puoi chiedere di rigenerarla o approvarla lo stesso.")
+        log(book["id"], "claude", "claude", "Ho riscritto la scena: puoi rigenerarla, oppure metterla nel libro lo stesso.")
 
 
 # --- Tutto il libro ----------------------------------------------------------------------
@@ -152,7 +162,8 @@ def start_book(book_id: str, user_id: int, only: list[str] | None = None) -> str
                 list(pool.map(one_page, pages))
             done = sum(1 for p in book_pages(book_id) if p["status"] == "ok")
             log(book_id, "claude", "claude",
-                "Interrotto." if stop_ev.is_set() else f"Finito. Pagine approvate: {done}/{len(book_pages(book_id))}.")
+                "Interrotto." if stop_ev.is_set() else
+                f"Finito. Pagine approvate: {done}/{len(book_pages(book_id))}. Decidi tu quali tenere nel libro.")
         finally:
             _running.pop(book_id, None)
 

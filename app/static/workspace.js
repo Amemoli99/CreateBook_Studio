@@ -1,11 +1,22 @@
 const BOOK = window.BOOK_ID;
 const $ = (id) => document.getElementById(id);
-const STATUS = { todo: "Da fare", waiting: "In attesa", generating: "Disegno…", reviewing: "Controllo…", ok: "Approvata", rejected: "Da rivedere" };
+const STATUS = { todo: "Da fare", waiting: "In attesa", generating: "Disegno…", reviewing: "Controllo…", ok: "OK Claude", rejected: "Da rivedere" };
 const MODES = { codex: "— Codex · abbonamento ChatGPT", manual: "— manuale · ChatGPT", api: "— API OpenAI" };
 
 let lastEvent = 0;
 let state = null;
 let openPage = null;
+let filter = "all";
+let selecting = false;
+const selected = new Set();
+
+const FILTERS = {
+  all: () => true,
+  in: (p) => p.in_print,
+  out: (p) => p.file && !p.in_print,
+  rejected: (p) => p.status === "rejected",
+  empty: (p) => !p.file,
+};
 
 function badge(status) {
   const busy = status === "generating" || status === "reviewing";
@@ -25,21 +36,39 @@ function addEvents(events) {
     div.innerHTML = `<span class="time">${time(e.created_at)}</span><span class="who">${esc(who)}</span>${esc(e.text)}` +
       (e.image ? `<img src="/images/${encodeURIComponent(e.image)}" alt="" loading="lazy">` : "");
     box.appendChild(div);
-    if (stick || firstLoad) box.scrollTop = box.scrollHeight;
+    if (stick || firstLoad) {
+      box.scrollTop = box.scrollHeight;
+      // le immagini caricate dopo allungano il pannello: resta in fondo
+      div.querySelector("img")?.addEventListener("load", () => { box.scrollTop = box.scrollHeight; });
+    }
     lastEvent = Math.max(lastEvent, e.id);
   }
 }
 
 function renderPages() {
   const pages = state.pages;
-  const done = pages.filter((p) => p.status === "ok").length;
-  $("page-stats").textContent = `${done}/${pages.length} approvate`;
-  $("progress").style.width = pages.length ? `${(100 * done) / pages.length}%` : "0";
-  $("pages").innerHTML = pages.map((p) => `
-    <div class="card page" data-id="${p.id}">
+  const inBook = pages.filter((p) => p.in_print).length;
+  const approved = pages.filter((p) => p.status === "ok").length;
+  $("page-stats").textContent = `${inBook} nel libro · ${approved}/${pages.length} approvate da Claude`;
+  $("progress").style.width = pages.length ? `${(100 * inBook) / pages.length}%` : "0";
+  for (const id of [...selected]) if (!pages.some((p) => p.id === id)) selected.delete(id);
+  $("bulk-count").textContent = `${selected.size} selezionate`;
+
+  const shown = pages.filter(FILTERS[filter]);
+  const busy = (p) => ["waiting", "generating", "reviewing"].includes(p.status);
+  $("pages").innerHTML = shown.length ? shown.map((p) => `
+    <div class="card page ${p.file && !p.in_print ? "out" : ""} ${selected.has(p.id) ? "selected" : ""}" data-id="${p.id}">
+      <span class="pick">${selected.has(p.id) ? "✓" : ""}</span>
+      ${p.file && !p.in_print ? '<span class="out-label">fuori dal libro</span>' : ""}
       <div class="thumb">${p.file ? `<img src="/images/${encodeURIComponent(p.file)}" alt="" loading="lazy">` : `<span>${p.position}</span>`}</div>
-      <div class="meta"><span class="t">${p.position}. ${esc(p.title)}</span>${badge(p.status)}</div>
-    </div>`).join("");
+      <div class="meta">
+        <span class="t">${p.position}. ${esc(p.title)}</span>
+        <div class="row2">${badge(p.status)}
+          <button class="inbook ${p.in_print ? "on" : ""}" data-inbook="${p.id}" ${!p.file || busy(p) ? "disabled" : ""}
+            title="${p.file ? "Metti o togli dal libro" : "Nessuna immagine"}">${p.in_print ? "✓ Nel libro" : "Nel libro"}</button>
+        </div>
+      </div>
+    </div>`).join("") : `<p class="muted small">Nessuna pagina in questo filtro.</p>`;
 }
 
 function renderBook() {
@@ -53,7 +82,7 @@ function renderBook() {
 
   const pr = state.print;
   const okPrint = pr.pages >= pr.min_pages;
-  $("print-info").textContent = `${pr.drawings} disegni approvati → ${pr.pages} pagine di interni` +
+  $("print-info").textContent = `Nel PDF: ${pr.drawings} disegni (quelli con «Nel libro») → ${pr.pages} pagine di interni` +
     (okPrint ? " (ok per KDP)." : ` — servono almeno ${pr.min_pages} pagine per KDP.`);
   $("dl-interior").classList.toggle("hidden", !okPrint);
   $("dl-cover").classList.toggle("hidden", !b.cover_file);
@@ -171,12 +200,28 @@ function fillPageModal(p, fillInputs = true) {
   $("pm-badge").innerHTML = badge(p.status);
   const problems = (p.review && !p.review.ok && p.review.problems) || [];
   $("pm-problems").innerHTML = problems.map((x) => `<li>${esc(x)}</li>`).join("");
-  $("pm-approve").classList.toggle("hidden", !p.file || p.status === "ok");
+  const busy = ["waiting", "generating", "reviewing"].includes(p.status);
+  $("pm-inbook").checked = p.in_print;
+  $("pm-inbook").disabled = !p.file || busy;
+  $("pm-inbook-wrap").style.opacity = !p.file || busy ? ".5" : "1";
+  $("pm-discard").classList.toggle("hidden", !p.file || busy);
+  $("pm-claude").textContent = !p.review ? "" : p.review.ok ? "Claude l'ha approvata." : "Claude l'ha scartata: puoi comunque metterla nel libro.";
   if (fillInputs) { $("pm-name").value = p.title; $("pm-scene").value = p.scene; }
 }
-$("pages").addEventListener("click", (e) => {
+$("pages").addEventListener("click", async (e) => {
+  const toggle = e.target.closest("[data-inbook]");
+  if (toggle) {
+    const p = state.pages.find((x) => x.id === toggle.dataset.inbook);
+    toggle.disabled = true;
+    await api(`/api/pages/${p.id}`, { method: "PATCH", body: { in_book: !p.in_print } }).catch((err) => alert(err.message));
+    return refresh();
+  }
   const card = e.target.closest(".page");
   if (!card) return;
+  if (selecting) {
+    selected.has(card.dataset.id) ? selected.delete(card.dataset.id) : selected.add(card.dataset.id);
+    return renderPages();
+  }
   openPage = card.dataset.id;
   fillPageModal(state.pages.find((p) => p.id === openPage));
   $("page-modal").classList.remove("hidden");
@@ -189,15 +234,64 @@ $("pm-regen").onclick = async () => {
   try { await savePage(); await api(`/api/pages/${openPage}/regenerate`, { method: "POST" }); } catch (e) { alert(e.message); }
   refresh();
 };
-$("pm-approve").onclick = async () => { await api(`/api/pages/${openPage}`, { method: "PATCH", body: { approve: true } }); refresh(); };
+$("pm-inbook").addEventListener("change", async (e) => {
+  await api(`/api/pages/${openPage}`, { method: "PATCH", body: { in_book: e.target.checked } }).catch((err) => alert(err.message));
+  refresh();
+});
+$("pm-discard").onclick = async () => {
+  if (!confirm("Scartare questa immagine? Verrà eliminata definitivamente e la pagina tornerà da fare.")) return;
+  await api(`/api/pages/${openPage}/discard`, { method: "POST" }).catch((err) => alert(err.message));
+  refresh();
+};
 $("pm-delete").onclick = async () => {
-  if (!confirm("Eliminare questa pagina?")) return;
+  if (!confirm("Eliminare la pagina intera (scena e immagine)?")) return;
   await api(`/api/pages/${openPage}`, { method: "DELETE" });
   closeModals(); refresh();
 };
 $("pm-upload").addEventListener("change", (e) => {
   if (e.target.files[0]) uploadTo(`/api/pages/${openPage}/upload`, e.target.files[0]).catch((err) => alert(err.message));
   e.target.value = "";
+});
+
+// --- Filtri e selezione multipla -------------------------------------------------------
+$("filters").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-f]");
+  if (!b) return;
+  filter = b.dataset.f;
+  document.querySelectorAll("#filters button").forEach((x) => x.classList.toggle("on", x === b));
+  renderPages();
+});
+$("btn-select").onclick = () => {
+  selecting = !selecting;
+  selected.clear();
+  $("pages").classList.toggle("selecting", selecting);
+  $("bulkbar").classList.toggle("hidden", !selecting);
+  $("btn-select").textContent = selecting ? "Fine selezione" : "Seleziona";
+  renderPages();
+};
+const BULK_CONFIRM = {
+  discard: (n) => `Scartare le immagini di ${n} pagine? Verranno eliminate definitivamente.`,
+  delete: (n) => `Eliminare ${n} pagine intere (scene e immagini)?`,
+};
+$("bulkbar").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-bulk]");
+  if (!b) return;
+  const action = b.dataset.bulk;
+  if (action === "all" || action === "none") {
+    selected.clear();
+    if (action === "all") state.pages.filter(FILTERS[filter]).forEach((p) => selected.add(p.id));
+    return renderPages();
+  }
+  if (!selected.size) return alert("Seleziona prima qualche pagina.");
+  if (BULK_CONFIRM[action] && !confirm(BULK_CONFIRM[action](selected.size))) return;
+  b.disabled = true;
+  try {
+    const r = await api(`/api/books/${BOOK}/bulk`, { method: "POST", body: { ids: [...selected], action } });
+    if (r.skipped) alert(`${r.done} fatte, ${r.skipped} saltate (senza immagine o in lavorazione).`);
+    selected.clear();
+  } catch (err) { alert(err.message); }
+  b.disabled = false;
+  refresh();
 });
 
 // --- Dati del libro ---------------------------------------------------------------------

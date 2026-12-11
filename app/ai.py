@@ -118,6 +118,7 @@ class Action(BaseModel):
     type: Literal[
         "edit_page", "regenerate_page", "add_page", "delete_page",
         "update_book", "generate_all", "make_cover", "write_listing",
+        "include_page", "exclude_page", "discard_image",
     ]
     page: Optional[int] = Field(None, description="Numero della pagina (posizione), dove serve")
     title: Optional[str] = Field(None, description="Nuovo nome della pagina, per edit_page/add_page")
@@ -139,6 +140,8 @@ asks for changes, express them as actions:
 - regenerate_page: draw page N again.
 - add_page / delete_page; update_book: change title, subtitle, author, style_rules or cover_scene.
 - generate_all: draw all pages not yet approved. make_cover: draw the cover. write_listing: write the Amazon listing.
+- include_page / exclude_page: put page N in the printed book or leave it out (the author decides; only pages with an image can be included).
+- discard_image: delete the image of page N (the page goes back to "todo"). Use it only when the author asks to discard or delete an image.
 Keep every rule of a good coloring book: original characters only (no copyrighted or trademarked ones),
 no text in drawings, content safe for children. If the author asks for something against these rules, explain why and propose an alternative.
 Only emit actions the author actually asked for."""
@@ -151,7 +154,8 @@ def chat(book: dict, pages: list[dict], history: list[dict], message: str) -> Ch
         f"<style_rules>{book['style_rules']}</style_rules>",
         f"<cover_scene>{book['cover_scene']}</cover_scene>",
         "<pages>",
-        *[f"{p['position']}. [{p['status']}] {p['title']}: {p['scene']}" for p in pages],
+        *[f"{p['position']}. [{p['status']}{', IN BOOK' if p['in_book'] and p['file'] else ''}"
+          f"{', no image' if not p['file'] else ''}] {p['title']}: {p['scene']}" for p in pages],
         "</pages></book>",
         "<recent_conversation>",
         *[f"{h['who']}: {h['text']}" for h in history[-12:]],

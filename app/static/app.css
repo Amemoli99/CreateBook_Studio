@@ -147,3 +147,32 @@ input:focus, select:focus, textarea:focus { border-color: var(--claude); box-sha
   .ws, .books-grid, .listing-grid { grid-template-columns: 1fr; }
   .modal .sheet { grid-template-columns: 1fr; }
 }
+
+/* Selezione e "nel libro" */
+.toolbar { display: flex; gap: 10px; margin-bottom: 12px; }
+.seg { display: inline-flex; background: #0e0e14; border: 1px solid var(--border); border-radius: 10px; padding: 3px; flex-wrap: wrap; }
+.seg button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+.seg button.on { background: rgba(255,255,255,.1); color: var(--text); }
+.bulkbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 10px; margin-bottom: 12px;
+  border: 1px solid rgba(240,138,75,.4); background: rgba(240,138,75,.08); border-radius: 10px; font-size: 13px; }
+.page { position: relative; }
+.page.out .thumb { opacity: .35; }
+.page.selected { border-color: var(--claude); box-shadow: 0 0 0 2px rgba(240,138,75,.35); }
+.page .pick { position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; border-radius: 6px; border: 2px solid #888;
+  background: rgba(255,255,255,.9); display: none; place-items: center; font-size: 14px; color: #1b0f05; font-weight: 700; }
+.selecting .page .pick { display: grid; }
+.page.selected .pick { background: var(--claude); border-color: var(--claude); }
+.page .row2 { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.inbook { border: 1px solid var(--border); background: transparent; color: var(--muted); border-radius: 99px; font-size: 11px;
+  font-weight: 600; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
+.inbook.on { background: rgba(25,195,125,.15); border-color: rgba(25,195,125,.5); color: var(--openai); }
+.inbook:disabled { opacity: .35; cursor: not-allowed; }
+.page .out-label { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.75); color: #fff; font-size: 11px;
+  padding: 2px 7px; border-radius: 99px; }
+.inbook-switch { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--text);
+  padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; margin: 0; }
+.inbook-switch input { width: 18px; height: 18px; accent-color: var(--openai); }
+.badge { white-space: nowrap; }
+.page .row2 { flex-wrap: wrap; }
+/* i pannelli terminale hanno altezza fissa e scorrono al loro interno */
+.term .term-body { flex: none; }
