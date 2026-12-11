@@ -71,6 +71,15 @@ def shutdown(user: dict = Depends(current_user)):
     return {"ok": True}
 
 
+@router.post("/api/settings/desktop-icon")
+def desktop_icon(user: dict = Depends(current_user)):
+    from .. import desktop
+    try:
+        return {"ok": True, "message": desktop.install()}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "message": str(e)[:300]}
+
+
 @router.post("/api/settings/check-claude")
 def check_claude(user: dict = Depends(current_user)):
     ok, message = claude_cli.check()

@@ -85,7 +85,12 @@ else
   echo "      Oppure nelle Impostazioni dell'app scegli la modalità manuale."
 fi
 
-# --- 4. Avvio -----------------------------------------------------------------------
+# --- 4. Icona sul desktop (creata o aggiornata a ogni avvio da qui) -------------------
+"$VENV_PY" -m app.desktop install
+echo "  Da ora puoi aprire l'app con l'icona «Coloring Book Studio» sulla Scrivania o in Applicazioni:"
+echo "  si avvia senza la finestra del Terminale."
+
+# --- 5. Avvio -----------------------------------------------------------------------
 echo
 echo "  Avvio dell'app: si aprirà il browser."
 echo "  Quando chiudi l'app (pulsante «Chiudi app» o chiusura del browser) questa finestra si chiude da sola."

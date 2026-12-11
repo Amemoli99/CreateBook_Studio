@@ -5,6 +5,7 @@ import io
 from PIL import Image, ImageOps
 
 from .config import IMAGES_DIR, load_settings
+from .proc import NO_WINDOW
 
 # Area di stampa di una pagina: 7,5 x 10 pollici a 300 DPI (margini di 0,5" su 8,5 x 11).
 PAGE_PX = (2250, 3000)
@@ -111,7 +112,7 @@ def generate_with_codex(prompt: str, timeout: int = 600) -> bytes:
             proc = subprocess.run(
                 [exe, "exec", "--skip-git-repo-check", "--ephemeral", "--sandbox", "workspace-write",
                  "-C", work, "-"],
-                input=instruction, capture_output=True, text=True, encoding="utf-8", timeout=timeout, cwd=work,
+                input=instruction, capture_output=True, text=True, encoding="utf-8", timeout=timeout, cwd=work, **NO_WINDOW,
             )
         except subprocess.TimeoutExpired:
             raise CodexError("Codex non ha finito in tempo.")
@@ -147,7 +148,7 @@ def check_codex() -> tuple[bool, str]:
     if not exe:
         return False, "Codex CLI non è installato o non è nel PATH."
     try:
-        r = subprocess.run([exe, "login", "status"], capture_output=True, text=True, timeout=30)
+        r = subprocess.run([exe, "login", "status"], capture_output=True, text=True, timeout=30, **NO_WINDOW)
         status = (r.stdout + r.stderr).strip()
     except (OSError, subprocess.TimeoutExpired) as e:
         return False, str(e)

@@ -52,6 +52,25 @@
 <div style="margin-top:16px"><button class="btn primary">Salva impostazioni</button></div>
 </form>
 
+<section class="card pad section" style="max-width:760px">
+  <h2>Icona sul desktop</h2>
+  <p class="muted small">L'icona «Coloring Book Studio» avvia l'app senza finestre di terminale. Viene creata da avvia.bat / avvia.command;
+    se l'hai cancellata o spostato la cartella dell'app, ricreala da qui.</p>
+  <div style="display:flex;gap:10px;align-items:center">
+    <button type="button" class="btn" id="icon-btn">Ricrea l'icona</button>
+    <span class="small" id="icon-status"></span>
+  </div>
+</section>
+<script>
+document.getElementById("icon-btn").onclick = async (e) => {
+  const el = document.getElementById("icon-status");
+  e.currentTarget.disabled = true;
+  try { const r = await api("/api/settings/desktop-icon", { method: "POST" }); el.style.color = r.ok ? "var(--ok)" : "var(--bad)"; el.textContent = (r.ok ? "✓ " : "✗ ") + r.message; }
+  catch (err) { el.textContent = err.message; }
+  document.getElementById("icon-btn").disabled = false;
+};
+</script>
+
 
 <script>
 async function check(which, btn) {

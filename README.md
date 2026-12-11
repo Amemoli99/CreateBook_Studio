@@ -27,7 +27,7 @@ Funziona su **Windows** e su **Mac** (Intel e Apple Silicon). Il file di avvio c
 
 Su GitHub: **Code → Download ZIP**, poi estrai lo ZIP in una cartella (ad esempio Documenti).
 
-### 2. Avvia con doppio clic
+### 2. Primo avvio: doppio clic su avvia
 
 | Windows | Mac |
 |---|---|
@@ -38,10 +38,20 @@ Al primo avvio il file controlla:
 1. **Python 3.10 o più recente**. Se manca, su Windows propone di installarlo (winget); su Mac lo installa con Homebrew se presente, altrimenti apre la pagina di download. Dopo l'installazione chiudi la finestra e rifai doppio clic.
 2. Prepara l'ambiente e installa le librerie (qualche minuto, solo la prima volta).
 3. **Claude Code** e **Codex CLI**: se mancano ti mostra i comandi per installarli (vedi sotto). L'app parte comunque.
+4. **Crea l'icona «Coloring Book Studio»**:
+   - **Windows**: sulla Scrivania e nel menu Start (puoi fissarla sulla barra delle applicazioni);
+   - **Mac**: un'app in Applicazioni (la trovi con Spotlight e puoi tenerla nel Dock) e un collegamento sulla Scrivania.
 
 Poi si apre il browser su http://127.0.0.1:8000, direttamente sulla pagina dei libri: non serve nessun login, perché l'app è raggiungibile **solo da questo computer** (e accetta solo richieste fatte dalle sue pagine).
 
-**Solo su Mac, la prima volta:** macOS può bloccare `avvia.command` perché scaricato da internet ("non può essere aperto perché Apple non può verificarlo"). Fai **clic destro (o Ctrl+clic) → Apri → Apri**. In alternativa: Impostazioni di Sistema → Privacy e sicurezza → **Apri comunque**. Serve una volta sola.
+**Solo su Mac, la prima volta:** macOS può bloccare `avvia.command` perché scaricato da internet ("non può essere aperto perché Apple non può verificarlo"). Fai **clic destro (o Ctrl+clic) → Apri → Apri**, oppure Impostazioni di Sistema → Privacy e sicurezza → **Apri comunque**. L'app creata in Applicazioni invece non ha bisogno di sblocco. Se macOS chiede il permesso di accedere alla cartella dell'app (Download, Documenti…), premi **Consenti**.
+
+### Dalla volta dopo: usa l'icona
+
+Doppio clic sull'icona **Coloring Book Studio**: si apre il browser, **senza finestre di terminale**. Se l'app è già aperta, l'icona apre solo il browser.
+I messaggi dell'app finiscono nel file `data/app.log`; se l'avvio non riesce, si apre una pagina con l'errore.
+
+**Aggiornamenti**: scarica la nuova versione, copia la cartella `data` della vecchia nella nuova e avvia **una volta** `avvia.bat` / `avvia.command` dalla nuova cartella: l'icona si aggiorna da sola. Se l'icona sparisce, la ricrei da **Impostazioni → Ricrea l'icona**.
 
 ### 3. Collega i tuoi abbonamenti (una volta sola)
 
@@ -72,7 +82,7 @@ Da terminale puoi avviare l'app anche con `./avvia.sh` (Mac e Linux).
 ### Chiudere l'app
 
 - Premi **⏻ Chiudi app** in alto a destra, **oppure** chiudi la scheda o il browser.
-- L'app si spegne (dopo circa 15 secondi se hai chiuso il browser) e **la finestra del terminale si chiude da sola**, su Windows e su Mac.
+- L'app si spegne (dopo circa 15 secondi se hai chiuso il browser). Se l'avevi aperta con avvia.bat / avvia.command, **la finestra del terminale si chiude da sola**, su Windows e su Mac.
 - Se l'app sta ancora generando o controllando pagine, aspetta di aver finito prima di spegnersi da sola.
 - Se si ferma per un errore, la finestra **resta aperta** per farti leggere il messaggio.
 - Sul Mac, la prima volta macOS potrebbe chiedere il permesso al Terminale di controllare il Terminale stesso (per chiudere la finestra): premi **Consenti**. Se lo neghi, l'app si chiude comunque e la finestra resta aperta.
