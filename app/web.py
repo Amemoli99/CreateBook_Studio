@@ -25,20 +25,15 @@ def current_user(request: Request) -> dict:
     return user
 
 
-TABS = [
-    ("production", "Produzione", ""),
-    ("postproduction", "Post-produzione", "/post-produzione"),
-    ("publishing", "Amazon", "/amazon"),
-]
-
-
 def book_tab(request: Request, user: dict, book: dict, tab: str, template: str, **context):
-    """Pagina di una scheda del libro: intestazione e schede comuni, contenuto specifico."""
-    from . import book_settings
+    """Pagina di una fase del libro: menu laterale e intestazione comuni, contenuto specifico."""
+    from . import book_settings, navigation
+    status = book_settings.publishing(book)["status"]
     return templates.TemplateResponse(request, template, {
-        "user": user, "book": book, "tab": tab, "tabs": TABS,
-        "book_status": book_settings.publishing(book)["status"],
-        "status_label": book_settings.STATUSES[book_settings.publishing(book)["status"]],
+        "user": user, "book": book, "tab": tab,
+        "phases": navigation.sidebar(book, tab),
+        "book_status": status,
+        "status_label": book_settings.STATUSES[status],
         **context,
     })
 

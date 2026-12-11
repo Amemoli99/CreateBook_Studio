@@ -1,7 +1,6 @@
-{% extends "base.html" %}
-{% block title %}{{ book.title }} · Coloring Book Studio{% endblock %}
-{% block content %}
-{% include "book/_header.html" %}
+{% extends "book/_layout.html" %}
+{% block page_title %}Produzione{% endblock %}
+{% block book_content %}
 <div class="ws-head">
   <p class="muted small" style="flex:1;margin:0">Claude progetta le scene e controlla ogni disegno; tu scegli cosa tenere. Poi passa alla <a href="/books/{{ book.id }}/post-produzione">Post-produzione</a>.</p>
   <button class="btn primary" id="btn-generate">Genera pagine</button>
@@ -10,7 +9,7 @@
   <button class="btn ghost" id="btn-edit">Modifica dati</button>
 </div>
 
-<div class="ws">
+<div class="ws" id="work">
   <div style="display:flex;flex-direction:column;gap:20px">
     <section class="card term claude">
       <div class="term-head"><span class="dots"><i></i><i></i><i></i></span><b>claude</b><span class="muted">— progetta e controlla</span></div>
@@ -73,7 +72,7 @@
   </section>
 </div>
 
-<section class="section card pad">
+<section class="section card pad" id="cover-art">
   <div class="listing-grid">
     <div>
       <h2 style="margin-bottom:10px">Illustrazione di copertina</h2>

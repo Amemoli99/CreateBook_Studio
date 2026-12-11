@@ -268,3 +268,44 @@ table.prices { width: 100%; border-collapse: collapse; font-size: 14px; }
   .ck { grid-template-columns: 22px minmax(0, 1fr); }
   .ck .val, .ck .acts { grid-column: 2; }
 }
+
+/* --- Menu laterale del libro ------------------------------------------------------- */
+.book-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 28px; align-items: start; }
+.sidebar { position: sticky; top: 80px; max-height: calc(100vh - 100px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+  padding: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+.side-back, .side-link { color: var(--muted); text-decoration: none; font-size: 13px; }
+.side-back:hover, .side-link:hover { color: var(--text); }
+.side-link { border-top: 1px solid var(--border); padding-top: 12px; }
+.side-book { display: flex; gap: 10px; align-items: center; }
+.side-book img, .side-cover { width: 44px; height: 58px; object-fit: cover; border-radius: 6px; flex: none; background: var(--panel-2);
+  display: grid; place-items: center; font-size: 20px; }
+.side-book b { display: block; font-size: 14px; line-height: 1.25; margin-bottom: 5px; }
+.phases { display: flex; flex-direction: column; gap: 6px; position: relative; }
+.phase { border-radius: 12px; }
+.phase.active { background: rgba(240,138,75,.07); box-shadow: inset 0 0 0 1px rgba(240,138,75,.3); }
+.phase-head { display: flex; gap: 10px; align-items: flex-start; padding: 10px; text-decoration: none; border-radius: 12px; }
+.phase-head:hover { background: rgba(255,255,255,.04); }
+.phase-head b { display: block; font-size: 15px; }
+.phase-head small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; line-height: 1.3; }
+.phase .dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 13px; font-weight: 700;
+  background: rgba(255,255,255,.08); color: var(--muted); }
+.phase.active .dot { background: var(--claude); color: #1b0f05; }
+.phase.done .dot { background: rgba(62,207,142,.2); color: var(--ok); }
+.phase.done.active .dot { background: var(--ok); color: #04140c; }
+.side-subs { list-style: none; margin: 0; padding: 0 10px 10px 46px; display: none; }
+.phase.active .side-subs { display: block; }
+.side-subs a { display: block; padding: 6px 10px; margin-left: -10px; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: 14px;
+  border-left: 2px solid transparent; }
+.side-subs a:hover { color: var(--text); background: rgba(255,255,255,.04); }
+.side-subs a.on { color: var(--text); background: rgba(255,255,255,.07); border-left-color: var(--claude); font-weight: 600; }
+.book-main { min-width: 0; }
+.book-head .crumb { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--claude); font-weight: 700; }
+.mobile-only { display: none; }
+@media (min-width: 1101px) {
+  .book-main .subtabs { display: none; }   /* le sezioni sono nel menu laterale */
+}
+@media (max-width: 1100px) {
+  .book-layout { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .mobile-only { display: flex; }
+}

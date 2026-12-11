@@ -60,3 +60,8 @@ async function copyText(text, btn) {
       </div></div>`;
   };
 })();
+
+// Menu laterale del libro: evidenzia la sezione aperta.
+window.markSection = function (key) {
+  document.querySelectorAll(".phase.active [data-side-sub]").forEach((a) => a.classList.toggle("on", a.dataset.sideSub === key));
+};
