@@ -96,6 +96,7 @@ def choose_port() -> int:
 
 
 APP_NAME = "Coloring Book Studio"
+APP_ID = "Local.ColoringBookStudio"  # identità dell'app per la barra delle applicazioni di Windows
 
 
 def wait_until_ready(port: int, timeout: float = 120) -> bool:
@@ -133,17 +134,46 @@ def open_window(url: str, server, lifecycle) -> None:
     webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True  # KDP, ChatGPT, Amazon: nel tuo browser
 
     if sys.platform == "darwin":
-        # Nel menu in alto e nel Dock mostra il nome dell'app invece di "Python".
+        # Nel menu in alto mostra il nome dell'app invece di "Python".
         try:
-            from Foundation import NSBundle
+            from Foundation import NSBundle, NSProcessInfo
             info = NSBundle.mainBundle().infoDictionary()
             info["CFBundleName"] = APP_NAME
             info["CFBundleDisplayName"] = APP_NAME
+            NSProcessInfo.processInfo().setProcessName_(APP_NAME)
         except Exception as e:  # noqa: BLE001
             print(f"  [nome app] {e}")
+    elif os.name == "nt":
+        # Senza un'identità propria Windows raggruppa la finestra sotto Python e ne mostra l'icona.
+        # Lo stesso ID è sui collegamenti (app/desktop.py): l'icona fissata sulla barra si accende.
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+        except Exception as e:  # noqa: BLE001
+            print(f"  [identità app] {e}")
 
     window = webview.create_window(APP_NAME, url, width=1440, height=920, min_size=(900, 640),
                                    background_color="#0c0c11", text_select=True)
+
+    if sys.platform == "darwin":
+        # macOS rimette l'icona di Python quando finisce di avviare il programma:
+        # reimposta la nostra dopo che la finestra è comparsa (e ancora un attimo dopo, per sicurezza).
+        def set_dock_icon() -> None:
+            try:
+                import AppKit
+                image = AppKit.NSImage.alloc().initWithContentsOfFile_(window_icon())
+                if image is not None:
+                    AppKit.NSApplication.sharedApplication().setApplicationIconImage_(image)
+            except Exception as e:  # noqa: BLE001
+                print(f"  [icona Dock] {e}")
+
+        def schedule_dock_icon() -> None:
+            from PyObjCTools import AppHelper
+            AppHelper.callAfter(set_dock_icon)                     # sul thread dell'interfaccia
+            threading.Timer(1.5, lambda: AppHelper.callAfter(set_dock_icon)).start()
+
+        window.events.shown += schedule_dock_icon
+        window.events.loaded += schedule_dock_icon
 
     def watchdog() -> None:
         while not server.should_exit:

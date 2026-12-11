@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Coloring Book Studio"
+APP_ID = "Local.ColoringBookStudio"  # deve coincidere con APP_ID in run.py
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 
@@ -63,7 +64,55 @@ foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFo
                        capture_output=True, text=True, env=env)
     if r.returncode != 0:
         raise RuntimeError(r.stderr.strip() or "PowerShell non è riuscito a creare il collegamento.")
+    _set_shortcut_app_id(env)
     return "Icona creata sulla Scrivania e nel menu Start."
+
+
+# Imposta System.AppUserModel.ID sui collegamenti: così la finestra dell'app (che usa lo stesso ID)
+# e l'icona fissata sulla barra delle applicazioni sono lo stesso pulsante, con la nostra icona.
+_APPID_CS = r"""
+using System;
+using System.Runtime.InteropServices;
+[ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IPropertyStore {
+  int GetCount(out uint c);
+  int GetAt(uint i, out PropertyKey k);
+  int GetValue(ref PropertyKey k, out PropVariant v);
+  int SetValue(ref PropertyKey k, ref PropVariant v);
+  int Commit();
+}
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+public struct PropertyKey { public Guid fmtid; public uint pid; }
+[StructLayout(LayoutKind.Explicit, Size = 24)]
+public struct PropVariant { [FieldOffset(0)] public ushort vt; [FieldOffset(8)] public IntPtr p; }
+public static class CbsShortcut {
+  [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+  static extern int SHGetPropertyStoreFromParsingName(string path, IntPtr pbc, int flags, ref Guid riid, out IPropertyStore ps);
+  public static void SetAppId(string path, string id) {
+    Guid iid = new Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99");
+    IPropertyStore ps;
+    Marshal.ThrowExceptionForHR(SHGetPropertyStoreFromParsingName(path, IntPtr.Zero, 2, ref iid, out ps));
+    PropertyKey key = new PropertyKey { fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), pid = 5 };
+    PropVariant v = new PropVariant { vt = 31, p = Marshal.StringToCoTaskMemUni(id) };
+    try { Marshal.ThrowExceptionForHR(ps.SetValue(ref key, ref v)); Marshal.ThrowExceptionForHR(ps.Commit()); }
+    finally { Marshal.FreeCoTaskMem(v.p); Marshal.ReleaseComObject(ps); }
+  }
+}
+"""
+
+
+def _set_shortcut_app_id(env: dict) -> None:
+    script = """
+Add-Type -TypeDefinition $env:CBS_CS
+foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
+  [CbsShortcut]::SetAppId((Join-Path $dir ($env:CBS_NAME + '.lnk')), $env:CBS_APPID)
+}
+"""
+    r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+                       capture_output=True, text=True, env={**env, "CBS_CS": _APPID_CS, "CBS_APPID": APP_ID})
+    if r.returncode != 0:
+        # Il collegamento funziona comunque; solo l'icona fissata sulla barra resterà un pulsante separato.
+        print(f"  [!] Identità del collegamento non impostata: {r.stderr.strip()[:300]}")
 
 
 # --- macOS --------------------------------------------------------------------------------
