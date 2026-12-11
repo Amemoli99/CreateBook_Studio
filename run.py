@@ -153,7 +153,10 @@ def open_window(url: str, server, lifecycle) -> None:
             print(f"  [identità app] {e}")
 
     window = webview.create_window(APP_NAME, url, width=1440, height=920, min_size=(900, 640),
-                                   background_color="#0c0c11", text_select=True)
+                                   background_color="#0c0c11", text_select=True,
+                                   # Windows: finestra ingrandita a tutto schermo (con barra del titolo e
+                                   # barra delle applicazioni visibili). Mac: dimensione normale.
+                                   maximized=(os.name == "nt"))
 
     if sys.platform == "darwin":
         # macOS rimette l'icona di Python quando finisce di avviare il programma:

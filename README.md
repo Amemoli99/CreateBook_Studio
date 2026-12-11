@@ -48,7 +48,7 @@ Poi apre l'app e **la finestra nera / del Terminale si chiude da sola** (se ci s
 
 ### Dalla volta dopo: usa l'icona
 
-Doppio clic sull'icona **Coloring Book Studio**: l'app si apre **nella sua finestra**, senza Chrome né finestre di terminale, con la sua icona nella barra delle applicazioni (Windows) o nel Dock (Mac). Chiudendo la finestra si spegne tutto. Se l'app è già aperta, l'icona riporta in primo piano la finestra.
+Doppio clic sull'icona **Coloring Book Studio**: l'app si apre **nella sua finestra** (su Windows ingrandita a tutto schermo), senza Chrome né finestre di terminale, con la sua icona nella barra delle applicazioni (Windows) o nel Dock (Mac). Chiudendo la finestra si spegne tutto. Se l'app è già aperta, l'icona riporta in primo piano la finestra.
 
 - I link esterni (KDP, ChatGPT, Amazon) si aprono nel tuo browser, dove sei già collegato.
 - Scaricando i PDF compare la finestra per scegliere dove salvarli.
