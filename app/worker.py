@@ -8,7 +8,7 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
-from . import ai, images
+from . import ai, images, postpro
 from .config import load_settings
 from .db import book_pages, log, one, update_page, execute
 
@@ -76,8 +76,8 @@ def request_page(page_id: str, user_id: int) -> None:
 def discard_image(page_id: str, who: str = "user") -> None:
     """Elimina il disegno: la pagina torna da fare (puoi rigenerarla o eliminarla)."""
     page = _page(page_id)
-    images.delete(page["file"])
-    update_page(page_id, file=None, status="todo", review=None, attempts=0, in_book=0)
+    postpro.delete_files(page)
+    update_page(page_id, file=None, original_file=None, edits=None, status="todo", review=None, attempts=0, in_book=0)
     log(page["book_id"], "claude", "system" if who == "user" else "claude",
         f"Immagine della pagina {page['position']} scartata ed eliminata.")
 
@@ -86,10 +86,9 @@ def receive_image(page_id: str, data: bytes, user_id: int) -> None:
     """Un'immagine è arrivata (dalle API o caricata da te): preparala e falla controllare a Claude."""
     page = _page(page_id)
     book = _book(page["book_id"])
-    old = page["file"]
-    name = images.prepare_page(data, f"page-{page_id}-{uuid.uuid4().hex[:8]}.png")
-    update_page(page_id, file=name, status="reviewing")
-    images.delete(old)
+    orig_name, name = postpro.store_new_image(page_id, data)
+    update_page(page_id, file=name, original_file=orig_name, edits=None, status="reviewing")
+    postpro.delete_files(page)  # immagini del tentativo precedente
     log(book["id"], "openai", "openai", f"Pagina {page['position']} pronta, inviata a Claude per il controllo.", image=name)
     review(page_id, user_id)
 

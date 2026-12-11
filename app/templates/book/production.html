@@ -1,15 +1,12 @@
 {% extends "base.html" %}
 {% block title %}{{ book.title }} · Coloring Book Studio{% endblock %}
 {% block content %}
+{% include "book/_header.html" %}
 <div class="ws-head">
-  <div class="title">
-    <h1 id="book-title">{{ book.title }}</h1>
-    <p class="muted" id="book-subtitle" style="margin:4px 0 0">{{ book.subtitle }}</p>
-  </div>
+  <p class="muted small" style="flex:1;margin:0">Claude progetta le scene e controlla ogni disegno; tu scegli cosa tenere. Poi passa alla <a href="/books/{{ book.id }}/post-produzione">Post-produzione</a>.</p>
   <button class="btn primary" id="btn-generate">Genera pagine</button>
   <button class="btn hidden" id="btn-stop">Interrompi</button>
-  <button class="btn" id="btn-cover">Copertina</button>
-  <button class="btn" id="btn-listing">Scheda Amazon</button>
+  <button class="btn" id="btn-cover">Illustrazione copertina</button>
   <button class="btn ghost" id="btn-edit">Modifica dati</button>
 </div>
 
@@ -77,23 +74,16 @@
 </div>
 
 <section class="section card pad">
-  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-    <h2>Pubblicazione su Amazon KDP</h2>
-    <span class="spacer"></span>
-    <a class="btn green" id="dl-interior" href="/books/{{ book.id }}/interior.pdf">Scarica PDF interni</a>
-    <a class="btn green" id="dl-cover" href="/books/{{ book.id }}/cover.pdf">Scarica PDF copertina</a>
-  </div>
-  <p class="muted small" id="print-info" style="margin:10px 0 0"></p>
-  <div class="listing-grid" style="margin-top:18px">
+  <div class="listing-grid">
     <div>
-      <label>Copertina</label>
-      <div id="cover-box" class="muted small">Non ancora generata.</div>
+      <h2 style="margin-bottom:10px">Illustrazione di copertina</h2>
+      <div id="cover-box" class="muted small">Non ancora generata: premi «Illustrazione copertina».</div>
     </div>
-    <div id="listing-box"><label>Scheda Amazon</label><p class="muted small">Premi «Scheda Amazon» per farla scrivere a Claude.</p></div>
-  </div>
-  <div class="alert info small" style="margin-top:18px">
-    Su KDP, alla domanda sui contenuti generati con l'AI, rispondi <b>sì</b> per le immagini. Prima di caricare la copertina,
-    controlla le misure con il calcolatore copertine di KDP. Ordina una copia di prova prima di pubblicare.
+    <div>
+      <h2 style="margin-bottom:10px">Pronto per la post-produzione?</h2>
+      <p class="small" id="print-info" style="margin:0 0 14px"></p>
+      <a class="btn primary" href="/books/{{ book.id }}/post-produzione">Vai alla Post-produzione →</a>
+    </div>
   </div>
 </section>
 
@@ -142,5 +132,5 @@
 <div class="modal lightbox hidden" id="lightbox"><img alt=""></div>
 
 <script>window.BOOK_ID = "{{ book.id }}";</script>
-<script src="/static/workspace.js"></script>
+<script src="/static/production.js"></script>
 {% endblock %}

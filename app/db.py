@@ -28,6 +28,9 @@ CREATE TABLE IF NOT EXISTS books (
   cover_file  TEXT,
   cover_waiting INTEGER NOT NULL DEFAULT 0,
   listing     TEXT,
+  layout      TEXT,   -- formato e pagine extra (JSON, scheda Post-produzione)
+  cover_design TEXT,  -- grafica della copertina (JSON, scheda Post-produzione)
+  publishing  TEXT,   -- prezzi, stato e checklist KDP (JSON, scheda Amazon)
   created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS pages (
@@ -42,6 +45,8 @@ CREATE TABLE IF NOT EXISTS pages (
   review     TEXT,
   attempts   INTEGER NOT NULL DEFAULT 0,
   in_book    INTEGER NOT NULL DEFAULT 0,  -- 1 = va nel PDF (lo decidi tu; Claude lo propone)
+  original_file TEXT,                      -- immagine come è arrivata (base dei ritocchi)
+  edits      TEXT,                          -- ritocchi di post-produzione (JSON)
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS events (
@@ -72,12 +77,18 @@ def init_db() -> None:
         conn.executescript(SCHEMA)
         # Migrazioni per database creati con versioni precedenti.
         page_cols = {r[1] for r in conn.execute("PRAGMA table_info(pages)")}
+        for col in ("original_file", "edits"):
+            if col not in page_cols:
+                conn.execute(f"ALTER TABLE pages ADD COLUMN {col} TEXT")
         if "in_book" not in page_cols:
             conn.execute("ALTER TABLE pages ADD COLUMN in_book INTEGER NOT NULL DEFAULT 0")
             conn.execute("UPDATE pages SET in_book = 1 WHERE status = 'ok' AND file IS NOT NULL")
         # Pagine rimaste "in lavorazione" perché l'app è stata chiusa a metà: tornano da fare.
         conn.execute("UPDATE pages SET status = 'todo' WHERE status IN ('generating', 'reviewing', 'waiting')")
         book_cols = {r[1] for r in conn.execute("PRAGMA table_info(books)")}
+        for col in ("layout", "cover_design", "publishing"):
+            if col not in book_cols:
+                conn.execute(f"ALTER TABLE books ADD COLUMN {col} TEXT")
         if "cover_waiting" not in book_cols:
             conn.execute("ALTER TABLE books ADD COLUMN cover_waiting INTEGER NOT NULL DEFAULT 0")
         conn.execute("UPDATE books SET cover_waiting = 0")

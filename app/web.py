@@ -25,6 +25,24 @@ def current_user(request: Request) -> dict:
     return user
 
 
+TABS = [
+    ("production", "Produzione", ""),
+    ("postproduction", "Post-produzione", "/post-produzione"),
+    ("publishing", "Amazon", "/amazon"),
+]
+
+
+def book_tab(request: Request, user: dict, book: dict, tab: str, template: str, **context):
+    """Pagina di una scheda del libro: intestazione e schede comuni, contenuto specifico."""
+    from . import book_settings
+    return templates.TemplateResponse(request, template, {
+        "user": user, "book": book, "tab": tab, "tabs": TABS,
+        "book_status": book_settings.publishing(book)["status"],
+        "status_label": book_settings.STATUSES[book_settings.publishing(book)["status"]],
+        **context,
+    })
+
+
 def error(message: str, status: int = 400):
     return JSONResponse({"error": message}, status_code=status)
 
@@ -52,7 +70,9 @@ async def read_upload(file: UploadFile) -> bytes:
     return data
 
 
-def pdf_response(data: bytes, filename: str) -> Response:
+def pdf_response(data: bytes, filename: str, inline: bool = False) -> Response:
+    disposition = "inline" if inline else "attachment"
     return Response(data, media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+                    headers={"Content-Disposition": f'{disposition}; filename="{filename}"',
+                             "Cache-Control": "no-store"})
 

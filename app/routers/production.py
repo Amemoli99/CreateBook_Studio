@@ -7,22 +7,20 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
-from ..web import book_or_404, current_user, error, page_or_404, read_upload, templates
+from ..web import book_or_404, book_tab, current_user, error, page_or_404, read_upload
 
-from .. import ai, images, kdp, worker
+from .. import ai, images, kdp, postpro, worker
 from ..config import load_settings
-from ..db import (BUSY, all_rows, book_pages, db, events_after, execute, in_print, log, owned_book,
-                  parse_json, update_page)
+from ..db import (BUSY, all_rows, book_pages, db, events_after, execute, in_print, log, parse_json,
+                  update_page)
 
 router = APIRouter()
 
 
 @router.get("/books/{book_id}", response_class=HTMLResponse)
-def workspace(request: Request, book_id: str, user: dict = Depends(current_user)):
-    book = owned_book(book_id, user["id"])
-    if not book:
-        raise HTTPException(404)
-    return templates.TemplateResponse(request, "workspace.html", {"user": user, "book": book, "settings": load_settings()})
+def production_page(request: Request, book_id: str, user: dict = Depends(current_user)):
+    book = book_or_404(book_id, user)
+    return book_tab(request, user, book, "production", "book/production.html", settings=load_settings())
 
 
 def _pending(book: dict, pages: list[dict]) -> Optional[dict]:
@@ -49,7 +47,7 @@ def book_state(book_id: str, after: int = 0, user: dict = Depends(current_user))
         "running": worker.is_running(book_id),
         "mode": load_settings()["openai_mode"],
         "pending": _pending(book, pages),
-        "print": {"drawings": drawings, "pages": kdp.interior_page_count(drawings), "min_pages": kdp.KDP_MIN_PAGES},
+        "print": {"drawings": drawings, "pages": kdp.interior_page_count(book, pages), "min_pages": kdp.KDP_MIN_PAGES},
     }
 
 
@@ -94,22 +92,6 @@ async def cover_upload(book_id: str, file: UploadFile = File(...), user: dict = 
     return {"ok": True}
 
 
-@router.post("/api/books/{book_id}/listing")
-def listing(book_id: str, user: dict = Depends(current_user)):
-    book = book_or_404(book_id, user)
-    pages = book_pages(book_id)
-    titles = [p["title"] for p in pages if in_print(p)] or [p["title"] for p in pages]
-    log(book_id, "claude", "claude", "Scrivo la scheda Amazon…")
-    try:
-        result = ai.write_listing(book, titles)
-    except Exception as e:  # noqa: BLE001
-        log(book_id, "claude", "system", f"Scheda Amazon non riuscita: {e}")
-        return error(str(e), 502)
-    execute("UPDATE books SET listing = ? WHERE id = ?", result.model_dump_json(), book_id)
-    log(book_id, "claude", "claude", "Scheda Amazon pronta: la trovi in fondo alla pagina.")
-    return result.model_dump()
-
-
 class Chat(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
 
@@ -131,7 +113,7 @@ def chat(book_id: str, body: Chat, user: dict = Depends(current_user)):
     return {"ok": True}
 
 
-def _renumber(book_id: str) -> None:
+def renumber(book_id: str) -> None:
     for i, p in enumerate(book_pages(book_id), start=1):
         if p["position"] != i:
             update_page(p["id"], position=i)
@@ -155,8 +137,8 @@ def _apply_actions(book_id: str, user: dict, actions: list[ai.Action]) -> None:
             log(book_id, "claude", "system", f"Aggiunta la pagina {len(pages) + 1}.")
         elif a.type == "delete_page" and page:
             execute("DELETE FROM pages WHERE id = ?", page["id"])
-            images.delete(page["file"])
-            _renumber(book_id)
+            postpro.delete_files(page)
+            renumber(book_id)
             log(book_id, "claude", "system", f"Pagina {page['position']} eliminata.")
         elif a.type == "update_book" and a.field and a.value:
             execute(f"UPDATE books SET {a.field} = ? WHERE id = ?", a.value, book_id)
@@ -176,7 +158,8 @@ def _apply_actions(book_id: str, user: dict, actions: list[ai.Action]) -> None:
         elif a.type == "make_cover":
             log(book_id, "claude", "system", worker.request_cover(book_id, user["id"]))
         elif a.type == "write_listing":
-            threading.Thread(target=listing, args=(book_id, user), daemon=True).start()
+            from .publishing import generate_listing
+            threading.Thread(target=generate_listing, args=(book_id, user), daemon=True).start()
     if to_generate:
         log(book_id, "claude", "system", worker.start_book(book_id, user["id"], to_generate))
 
@@ -259,12 +242,12 @@ def bulk(book_id: str, body: Bulk, user: dict = Depends(current_user)):
             worker.discard_image(p["id"])
         elif body.action == "delete":
             execute("DELETE FROM pages WHERE id = ?", p["id"])
-            images.delete(p["file"])
+            postpro.delete_files(p)
         else:
             return error("Azione non valida.")
         done += 1
     if body.action == "delete":
-        _renumber(book_id)
+        renumber(book_id)
     names = {"include": "messe nel libro", "exclude": "tolte dal libro", "discard": "con immagine scartata", "delete": "eliminate"}
     log(book_id, "claude", "system", f"{done} pagine {names[body.action]}." + (f" {skipped} saltate." if skipped else ""))
     return {"done": done, "skipped": skipped}
@@ -274,8 +257,8 @@ def bulk(book_id: str, body: Bulk, user: dict = Depends(current_user)):
 def delete_page(page_id: str, user: dict = Depends(current_user)):
     page = page_or_404(page_id, user)
     execute("DELETE FROM pages WHERE id = ?", page_id)
-    images.delete(page["file"])
-    _renumber(page["book_id"])
+    postpro.delete_files(page)
+    renumber(page["book_id"])
     return {"ok": True}
 
 

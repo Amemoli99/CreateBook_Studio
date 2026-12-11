@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Amazon · {{ book.title }}{% endblock %}
+{% block content %}
+{% include "book/_header.html" %}
+
+<div class="pub-bar">
+  <div id="preflight-banner" class="small muted">Controllo del libro…</div>
+  <span class="spacer"></span>
+  <a class="btn green" href="{{ kdp_url }}" target="_blank" rel="noopener">Apri KDP ↗</a>
+</div>
+
+<nav class="subtabs" id="subtabs">
+  <button data-sub="listing" class="on">Scheda prodotto</button>
+  <button data-sub="prices">Prezzi e guadagno</button>
+  <button data-sub="upload">Caricamento su KDP</button>
+  <button data-sub="status">Stato della pubblicazione</button>
+</nav>
+
+<!-- 1. Scheda prodotto ------------------------------------------------------------------- -->
+<section data-panel="listing" class="pp-grid">
+  <form class="card pad" id="listing-form">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+      <h2 style="flex:1">Scheda prodotto</h2>
+      <button type="button" class="btn sm" id="gen-listing">✦ Scrivi con Claude</button>
+    </div>
+    <p class="muted small" id="listing-empty" style="margin:0 0 12px">Non c'è ancora una scheda: falla scrivere a Claude, poi correggila qui.</p>
+    <div class="field"><label for="l-title">Titolo <span class="count" id="c-title"></span></label><input id="l-title" name="title" maxlength="200" required></div>
+    <div class="field"><label for="l-subtitle">Sottotitolo</label><input id="l-subtitle" name="subtitle" maxlength="200"></div>
+    <div class="field"><label for="l-author">Autore</label><input id="l-author" name="author" maxlength="100"></div>
+    <div class="field"><label for="l-desc">Descrizione (HTML semplice: &lt;b&gt;, &lt;i&gt;, &lt;br&gt;, &lt;ul&gt;, &lt;li&gt;, &lt;p&gt;) <span class="count" id="c-desc"></span></label>
+      <textarea id="l-desc" name="description" rows="9"></textarea></div>
+    <label>Parole chiave — 7 caselle di KDP, max 50 caratteri l'una</label>
+    <div class="kw-grid" id="kw-grid"></div>
+    <label style="margin-top:12px">Categorie consigliate</label>
+    <div class="kw-grid" id="cat-grid"></div>
+    <div class="field" style="margin-top:12px;max-width:200px"><label for="l-age">Età di lettura</label><input id="l-age" name="reading_age" maxlength="20"></div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="btn primary">Salva scheda</button>
+      <span class="small" id="listing-saved"></span>
+    </div>
+    <p class="muted small" style="margin:12px 0 0">Titolo, sottotitolo e autore sono gli stessi usati in copertina e nel frontespizio: KDP chiede che coincidano.</p>
+  </form>
+  <div class="card pad">
+    <h2>Anteprima descrizione</h2>
+    <div class="desc" id="desc-preview" style="max-height:none;margin-top:10px"></div>
+    <div id="tips" style="margin-top:16px"></div>
+  </div>
+</section>
+
+<!-- 2. Prezzi --------------------------------------------------------------------------- -->
+<section data-panel="prices" class="hidden">
+  <form class="card pad" id="prices-form">
+    <h2>Prezzi e guadagno</h2>
+    <p class="muted small" id="prices-info"></p>
+    <div class="row" style="max-width:560px">
+      <div class="field"><label for="marketplace">Marketplace principale</label>
+        <select id="marketplace">{% for key, m in marketplaces.items() %}<option value="{{ key }}">{{ m.label }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="rate">Royalty KDP (%)</label><input id="rate" type="number" min="0" max="100" step="1"></div>
+    </div>
+    <div class="table-wrap">
+      <table class="prices">
+        <thead><tr><th>Marketplace</th><th>Prezzo di listino</th><th>Costo di stampa</th><th>Prezzo minimo</th><th>Guadagno a copia</th></tr></thead>
+        <tbody id="prices-body"></tbody>
+      </table>
+    </div>
+    <div class="alert info small" style="margin-top:14px">
+      Il <b>costo di stampa</b> in grigio è una <b>stima</b>: dopo aver caricato gli interni, KDP mostra quello esatto nella pagina
+      «Prezzi» — copialo qui e il guadagno diventa preciso. Nei marketplace europei il prezzo include l'IVA sui libri, che viene tolta
+      prima del calcolo. Verifica sempre la percentuale di royalty applicata da KDP al tuo prezzo.
+    </div>
+    <button class="btn primary">Salva prezzi</button> <span class="small" id="prices-saved"></span>
+  </form>
+</section>
+
+<!-- 3. Caricamento su KDP ---------------------------------------------------------------- -->
+<section data-panel="upload" class="hidden">
+  <div class="card pad">
+    <div style="display:flex;align-items:center;gap:10px">
+      <h2 style="flex:1">Caricamento su KDP, passo per passo</h2>
+      <span class="small muted" id="upload-progress"></span>
+    </div>
+    <p class="muted small">Su KDP: «Crea» → «Libro cartaceo». Segui i passaggi: copia ogni valore e spunta la voce quando l'hai inserita.</p>
+    <div class="progress" style="margin:10px 0 18px"><div id="upload-bar" style="width:0"></div></div>
+    <div id="checklist"></div>
+  </div>
+</section>
+
+<!-- 4. Stato ------------------------------------------------------------------------------ -->
+<section data-panel="status" class="hidden">
+  <form class="card pad" id="status-form" style="max-width:760px">
+    <h2>Stato della pubblicazione</h2>
+    <div class="row">
+      <div class="field"><label for="status">Stato</label>
+        <select id="status">{% for key, label in statuses.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="published_on">Data di pubblicazione</label><input id="published_on" type="date"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="asin">ASIN (lo trovi su KDP dopo la pubblicazione)</label><input id="asin" maxlength="20" placeholder="es. B0XXXXXXXX"></div>
+      <div class="field"><label for="isbn">ISBN</label><input id="isbn" maxlength="20"></div>
+    </div>
+    <p class="small" id="amazon-link"></p>
+    <div class="field"><label for="notes">Note (revisioni, modifiche, idee per la prossima edizione)</label><textarea id="notes" rows="5"></textarea></div>
+    <button class="btn primary">Salva</button> <span class="small" id="status-saved"></span>
+  </form>
+</section>
+
+<script>window.BOOK_ID = "{{ book.id }}";</script>
+<script src="/static/publishing.js"></script>
+{% endblock %}

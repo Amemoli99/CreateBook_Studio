@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from ..web import book_or_404, current_user, error, templates
 
-from .. import ai, images, worker
+from .. import ai, book_settings, images, postpro, worker
 from ..config import load_settings
 from ..db import all_rows, book_pages, db, execute, log
 
@@ -23,6 +23,9 @@ def home(request: Request, user: dict = Depends(current_user)):
            FROM books b WHERE user_id = ? ORDER BY created_at DESC""",
         user["id"],
     )
+    for b in books:
+        status = book_settings.publishing(b)["status"]
+        b["status"], b["status_label"] = status, book_settings.STATUSES[status]
     return templates.TemplateResponse(request, "books.html", {
         "user": user, "books": books, "ages": ai.AGES, "languages": ai.LANGUAGES, "settings": load_settings(),
     })
@@ -87,6 +90,6 @@ def delete_book(book_id: str, user: dict = Depends(current_user)):
     execute("DELETE FROM books WHERE id = ?", book_id)
     images.delete(book["cover_file"])
     for p in pages:
-        images.delete(p["file"])
+        postpro.delete_files(p)
     return {"ok": True}
 
