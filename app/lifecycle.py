@@ -15,7 +15,22 @@ BYE_GRACE = 15        # secondi dopo la chiusura della scheda
 IDLE_TIMEOUT = 600    # secondi senza alcuna scheda aperta
 
 _lock = threading.Lock()
-_state = {"last_seen": time.time(), "bye_at": 0.0, "stop": False, "active": 0}
+_state = {"last_seen": time.time(), "bye_at": 0.0, "stop": False, "active": 0, "window": False, "focus": False}
+
+
+def set_window_mode(on: bool) -> None:
+    """Nella finestra dell'app la chiusura la decide la finestra stessa: niente spegnimenti automatici."""
+    _state["window"] = on
+
+
+def request_focus() -> None:
+    _state["focus"] = True
+
+
+def take_focus_request() -> bool:
+    """True una volta sola dopo ogni richiesta di riportare in primo piano la finestra."""
+    asked, _state["focus"] = _state["focus"], False
+    return asked
 
 
 def seen() -> None:
@@ -53,7 +68,7 @@ def should_stop() -> str | None:
     """Motivo dello spegnimento, oppure None se l'app deve restare accesa."""
     if _state["stop"]:
         return "chiusa dal pulsante «Chiudi app»"
-    if busy():
+    if _state["window"] or busy():
         return None
     now = time.time()
     if _state["bye_at"] > _state["last_seen"] and now - _state["bye_at"] > BYE_GRACE:

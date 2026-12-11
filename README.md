@@ -35,7 +35,7 @@ Su GitHub: **Code → Download ZIP**, poi estrai lo ZIP in una cartella (ad esem
 
 Al primo avvio il file controlla:
 
-1. **Python 3.10 o più recente**. Se manca, su Windows propone di installarlo (winget); su Mac lo installa con Homebrew se presente, altrimenti apre la pagina di download. Dopo l'installazione chiudi la finestra e rifai doppio clic.
+1. **Python 3.11 o più recente**. Se manca, su Windows propone di installarlo (winget); su Mac lo installa con Homebrew se presente, altrimenti apre la pagina di download. Dopo l'installazione chiudi la finestra e rifai doppio clic.
 2. Prepara l'ambiente e installa le librerie (qualche minuto, solo la prima volta).
 3. **Claude Code** e **Codex CLI**: se mancano ti mostra i comandi per installarli (vedi sotto). L'app parte comunque.
 4. **Crea l'icona «Coloring Book Studio»**:
@@ -48,7 +48,12 @@ Poi si apre il browser su http://127.0.0.1:8000, direttamente sulla pagina dei l
 
 ### Dalla volta dopo: usa l'icona
 
-Doppio clic sull'icona **Coloring Book Studio**: si apre il browser, **senza finestre di terminale**. Se l'app è già aperta, l'icona apre solo il browser.
+Doppio clic sull'icona **Coloring Book Studio**: l'app si apre **nella sua finestra**, senza Chrome né finestre di terminale, con la sua icona nella barra delle applicazioni (Windows) o nel Dock (Mac). Chiudendo la finestra si spegne tutto. Se l'app è già aperta, l'icona riporta in primo piano la finestra.
+
+- I link esterni (KDP, ChatGPT, Amazon) si aprono nel tuo browser, dove sei già collegato.
+- Scaricando i PDF compare la finestra per scegliere dove salvarli.
+- La finestra usa il motore web del sistema: WebKit sul Mac, Microsoft Edge WebView2 su Windows (già presente su Windows 10 e 11). Se non è disponibile, l'app si apre nel browser.
+- Preferisci la scheda del browser? **Impostazioni → Come si apre l'app**.
 I messaggi dell'app finiscono nel file `data/app.log`; se l'avvio non riesce, si apre una pagina con l'errore.
 
 **Aggiornamenti**: scarica la nuova versione, copia la cartella `data` della vecchia nella nuova e avvia **una volta** `avvia.bat` / `avvia.command` dalla nuova cartella: l'icona si aggiorna da sola. Se l'icona sparisce, la ricrei da **Impostazioni → Ricrea l'icona**.
@@ -81,7 +86,7 @@ Da terminale puoi avviare l'app anche con `./avvia.sh` (Mac e Linux).
 
 ### Chiudere l'app
 
-- Premi **⏻ Chiudi app** in alto a destra, **oppure** chiudi la scheda o il browser.
+- Chiudi la **finestra dell'app**, oppure premi **⏻ Chiudi app** in alto a destra. Se usi la scheda del browser, puoi anche chiudere la scheda o il browser.
 - L'app si spegne (dopo circa 15 secondi se hai chiuso il browser). Se l'avevi aperta con avvia.bat / avvia.command, **la finestra del terminale si chiude da sola**, su Windows e su Mac.
 - Se l'app sta ancora generando o controllando pagine, aspetta di aver finito prima di spegnersi da sola.
 - Se si ferma per un errore, la finestra **resta aperta** per farti leggere il messaggio.

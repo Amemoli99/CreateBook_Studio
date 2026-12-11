@@ -10,16 +10,16 @@ echo.
 
 REM --- 1. Python --------------------------------------------------------------
 set "PY="
-set "CHECK=import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)"
+set "CHECK=import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)"
 py -3 -c "%CHECK%" >nul 2>&1 && set "PY=py -3"
 if not defined PY (
   python -c "%CHECK%" >nul 2>&1 && set "PY=python"
 )
 if defined PY goto python_ok
 
-py -3 --version >nul 2>&1 && echo  [!] Python trovato ma troppo vecchio: serve 3.10 o piu' recente.
-python --version >nul 2>&1 && echo  [!] Python trovato ma troppo vecchio: serve 3.10 o piu' recente.
-echo  [!] Serve Python 3.10 o piu' recente su questo PC.
+py -3 --version >nul 2>&1 && echo  [!] Python trovato ma troppo vecchio: serve 3.11 o piu' recente.
+python --version >nul 2>&1 && echo  [!] Python trovato ma troppo vecchio: serve 3.11 o piu' recente.
+echo  [!] Serve Python 3.11 o piu' recente su questo PC.
 echo.
 where winget >nul 2>&1
 if errorlevel 1 goto python_manual
@@ -89,7 +89,7 @@ echo  si avvia senza questa finestra.
 
 REM --- 5. Avvio ----------------------------------------------------------------
 echo.
-echo  Avvio dell'app: si aprira' il browser.
+echo  Avvio dell'app: si aprira' la sua finestra.
 echo  Quando chiudi l'app (pulsante "Chiudi app" o chiusura del browser) questa finestra si chiude da sola.
 echo.
 ".venv\Scripts\python.exe" run.py

@@ -24,6 +24,8 @@ DEFAULTS = {
     "claude_bin": "claude",
     "claude_model": "",  # vuoto = modello predefinito del tuo piano in Claude Code
     "max_auto_retries": 2,
+    # "app": finestra propria con l'icona dell'app; "browser": scheda del browser predefinito.
+    "window_mode": "app",
 }
 
 _lock = threading.Lock()

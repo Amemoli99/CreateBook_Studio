@@ -95,20 +95,99 @@ def choose_port() -> int:
     raise RuntimeError(f"Nessuna porta libera tra {PREFERRED_PORT} e {PREFERRED_PORT + 19}.")
 
 
-def open_browser_when_ready(url: str, port: int) -> None:
-    """Apre il browser solo quando il server risponde davvero (al primo avvio può servire un po')."""
-    deadline = time.time() + 120
+APP_NAME = "Coloring Book Studio"
+
+
+def wait_until_ready(port: int, timeout: float = 120) -> bool:
+    deadline = time.time() + timeout
     while time.time() < deadline:
         try:
             with socket.create_connection((HOST, port), timeout=1):
-                break
+                return True
         except OSError:
+            time.sleep(0.3)
+    return False
+
+
+def window_icon() -> str:
+    assets = ROOT / "assets"
+    if os.name == "nt":
+        return str(assets / "icon.ico")
+    if sys.platform == "darwin":
+        return str(assets / "icon.icns")
+    return str(assets / "icon.png")
+
+
+def open_window(url: str, server, lifecycle) -> None:
+    """Apre l'app in una finestra propria (WebKit su Mac, Edge WebView2 su Windows).
+    Blocca finché la finestra resta aperta; chiusa la finestra, si spegne tutto."""
+    import webview
+
+    if os.name == "nt":
+        # Senza Edge WebView2 pywebview userebbe il vecchio motore di Internet Explorer: meglio il browser.
+        from webview.platforms import winforms
+        if not winforms.is_chromium:
+            raise RuntimeError("Microsoft Edge WebView2 non è installato")
+
+    webview.settings["ALLOW_DOWNLOADS"] = True                 # i PDF si salvano con la finestra di salvataggio
+    webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True  # KDP, ChatGPT, Amazon: nel tuo browser
+
+    if sys.platform == "darwin":
+        # Nel menu in alto e nel Dock mostra il nome dell'app invece di "Python".
+        try:
+            from Foundation import NSBundle
+            info = NSBundle.mainBundle().infoDictionary()
+            info["CFBundleName"] = APP_NAME
+            info["CFBundleDisplayName"] = APP_NAME
+        except Exception as e:  # noqa: BLE001
+            print(f"  [nome app] {e}")
+
+    window = webview.create_window(APP_NAME, url, width=1440, height=920, min_size=(900, 640),
+                                   background_color="#0c0c11", text_select=True)
+
+    def watchdog() -> None:
+        while not server.should_exit:
+            time.sleep(0.4)
+            try:
+                if lifecycle.take_focus_request():
+                    window.restore()
+                    window.show()
+                if lifecycle.should_stop():
+                    print("\n  App chiusa dal pulsante «Chiudi app».", flush=True)
+                    server.should_exit = True
+                    window.destroy()
+            except Exception as e:  # noqa: BLE001 - il controllo non deve mai fermarsi
+                print(f"  [finestra] {e}")
+
+    threading.Thread(target=watchdog, daemon=True).start()
+    lifecycle.set_window_mode(True)
+    webview.start(icon=window_icon(), private_mode=False, storage_path=str(DATA_DIR / "webview"))
+    # La finestra è stata chiusa
+    print("  Finestra chiusa: spengo l'app.", flush=True)
+    server.should_exit = True
+
+
+def browser_mode(url: str, server, lifecycle, server_thread: threading.Thread) -> None:
+    """Scheda del browser: l'app si spegne con «Chiudi app» o chiudendo il browser (vedi lifecycle.py)."""
+    lifecycle.set_window_mode(False)
+    if os.environ.get("NO_BROWSER") != "1":
+        print(f"  Pronta! Apro il browser su {url}", flush=True)
+        webbrowser.open(url)
+
+    def watchdog() -> None:
+        while not server.should_exit:
             time.sleep(0.5)
-    else:
-        print(f"  [!] L'app non risponde ancora: prova ad aprire a mano {url}")
-        return
-    print(f"  Pronta! Apro il browser su {url}", flush=True)
-    webbrowser.open(url)
+            try:
+                reason = lifecycle.should_stop()
+            except Exception as e:  # noqa: BLE001
+                print(f"  [controllo spegnimento] {e}")
+                continue
+            if reason:
+                print(f"\n  App chiusa: {reason}.", flush=True)
+                server.should_exit = True
+
+    threading.Thread(target=watchdog, daemon=True).start()
+    server_thread.join()
 
 
 def main() -> None:
@@ -116,8 +195,13 @@ def main() -> None:
         redirect_output()
     url = already_running()
     if url:
-        print(f"  L'app è già aperta: apro il browser su {url}")
-        if os.environ.get("NO_BROWSER") != "1":
+        print(f"  L'app è già aperta ({url}): la riporto in primo piano.")
+        try:
+            urllib.request.urlopen(url + "/api/focus", timeout=2).read()
+        except OSError:
+            pass
+        from app.config import load_settings
+        if load_settings().get("window_mode") == "browser" and os.environ.get("NO_BROWSER") != "1":
             webbrowser.open(url)
         return
 
@@ -126,6 +210,7 @@ def main() -> None:
         import uvicorn
 
         from app import lifecycle
+        from app.config import load_settings
         from app.main import app
         port = choose_port()
     except Exception:  # noqa: BLE001
@@ -137,35 +222,32 @@ def main() -> None:
         sys.exit(1)
 
     url = f"http://{HOST}:{port}"
-    # Allo spegnimento non aspettare più di 3 secondi le connessioni ancora aperte del browser.
-    server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=port, log_level="warning",
-                                           timeout_graceful_shutdown=3))
-
-    def watchdog() -> None:
-        # Spegne il server quando chiudi l'app o il browser (vedi app/lifecycle.py).
-        while not server.should_exit:
-            time.sleep(0.5)
-            try:
-                reason = lifecycle.should_stop()
-            except Exception as e:  # noqa: BLE001 - il controllo non deve mai fermarsi
-                print(f"  [controllo spegnimento] {e}")
-                continue
-            if reason:
-                print(f"\n  App chiusa: {reason}.", flush=True)
-                server.should_exit = True
-                # Rete di sicurezza: se qualcosa trattiene il server, esci comunque.
-                threading.Timer(8, lambda: os._exit(0)).start()
-
-    threading.Thread(target=watchdog, daemon=True).start()
-    if os.environ.get("NO_BROWSER") != "1":
-        threading.Thread(target=open_browser_when_ready, args=(url, port), daemon=True).start()
-    print(f"  Coloring Book Studio su {url}")
-    print("  Per chiuderla usa «Chiudi app» nella pagina, oppure chiudi il browser.\n", flush=True)
+    # Allo spegnimento non aspettare più di 3 secondi le connessioni ancora aperte.
+    server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=port, log_level="warning", timeout_graceful_shutdown=3))
+    server_thread = threading.Thread(target=server.run, daemon=True)
+    server_thread.start()
     RUNNING.write_text(json.dumps({"port": port, "pid": os.getpid()}))
     try:
-        server.run()
+        if not wait_until_ready(port):
+            raise RuntimeError("Il server dell'app non risponde.")
+        print(f"  Coloring Book Studio su {url}", flush=True)
+
+        use_window = load_settings().get("window_mode", "app") == "app" and os.environ.get("NO_BROWSER") != "1" \
+            and os.environ.get("APP_WINDOW") != "0"
+        if use_window:
+            try:
+                print("  Apro la finestra dell'app (chiudila o usa «Chiudi app» per spegnerla).", flush=True)
+                open_window(url, server, lifecycle)
+            except Exception as e:  # noqa: BLE001 - senza finestra si usa il browser
+                print(f"  [!] Finestra dell'app non disponibile ({e}): uso il browser.", flush=True)
+                browser_mode(url, server, lifecycle, server_thread)
+        else:
+            print("  Per chiuderla usa «Chiudi app» nella pagina, oppure chiudi il browser.\n", flush=True)
+            browser_mode(url, server, lifecycle, server_thread)
+        server_thread.join(timeout=8)
     finally:
         RUNNING.unlink(missing_ok=True)
+    os._exit(0)  # chiusura pulita anche se qualche thread in background è ancora attivo
 
 
 if __name__ == "__main__":

@@ -35,6 +35,7 @@ def save_settings_form(
     claude_bin: str = Form("claude"),
     claude_model: str = Form(""),
     max_auto_retries: int = Form(2),
+    window_mode: str = Form("app"),
 ):
     changes = {
         "openai_mode": openai_mode if openai_mode in ("codex", "api", "manual") else "codex",
@@ -43,6 +44,7 @@ def save_settings_form(
         "claude_bin": claude_bin.strip() or "claude",
         "claude_model": claude_model.strip(),
         "max_auto_retries": max(0, min(5, max_auto_retries)),
+        "window_mode": "browser" if window_mode == "browser" else "app",
     }
     if remove_key:
         changes["openai_api_key"] = ""
@@ -63,6 +65,13 @@ def no_login():
 def ping():
     """Segno di vita delle schede aperte (vedi lifecycle.py)."""
     return {"ok": True, "busy": lifecycle.busy()}
+
+
+@router.get("/api/focus")
+def focus():
+    """Un secondo doppio clic sull'icona chiede di riportare in primo piano la finestra già aperta."""
+    lifecycle.request_focus()
+    return {"ok": True}
 
 
 @router.post("/api/shutdown")
