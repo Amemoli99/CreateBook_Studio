@@ -16,6 +16,7 @@ from typing import TypeVar
 from pydantic import BaseModel, ValidationError
 
 from .config import load_settings
+from .proc import NO_WINDOW
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -70,6 +71,7 @@ def ask(system: str, prompt: str, schema: type[T], read_dir: Path | None = None,
                 encoding="utf-8",
                 timeout=timeout,
                 cwd=str(read_dir or tempfile.gettempdir()),
+                **NO_WINDOW,
             )
     except subprocess.TimeoutExpired:
         raise ClaudeError("Claude non ha risposto in tempo.")
@@ -110,7 +112,7 @@ def check() -> tuple[bool, str]:
     if not exe:
         return False, "Claude Code non è installato o non è nel PATH."
     try:
-        version = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=30).stdout.strip()
+        version = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=30, **NO_WINDOW).stdout.strip()
         ask("Rispondi con ok=true.", "ping", _Ping, timeout=120)
         return True, f"Collegato ({version})"
     except (ClaudeError, OSError, subprocess.TimeoutExpired) as e:

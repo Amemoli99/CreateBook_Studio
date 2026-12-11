@@ -82,7 +82,12 @@ if errorlevel 1 (
   echo  [ok] Codex CLI trovato
 )
 
-REM --- 4. Avvio ----------------------------------------------------------------
+REM --- 4. Icona sul desktop (creata o aggiornata a ogni avvio da qui) -----------
+".venv\Scripts\python.exe" -m app.desktop install
+echo  Da ora puoi aprire l'app con l'icona "Coloring Book Studio" sulla Scrivania o nel menu Start:
+echo  si avvia senza questa finestra.
+
+REM --- 5. Avvio ----------------------------------------------------------------
 echo.
 echo  Avvio dell'app: si aprira' il browser.
 echo  Quando chiudi l'app (pulsante "Chiudi app" o chiusura del browser) questa finestra si chiude da sola.
