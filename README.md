@@ -1,6 +1,6 @@
-# Coloring Book Studio
+# CreateBook Studio
 
-App web **locale** per creare libri da colorare per bambini e pubblicarli su **Amazon KDP** (stampa su richiesta: stampa e spedizione le fa Amazon).
+**Coloring Book Studio**: app web **locale** per creare libri da colorare per bambini e pubblicarli su **Amazon KDP** (stampa su richiesta: stampa e spedizione le fa Amazon).
 
 Due AI lavorano insieme, ognuna con il **tuo abbonamento**:
 
