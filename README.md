@@ -42,13 +42,13 @@ Al primo avvio il file controlla:
    - **Windows**: sulla Scrivania e nel menu Start (puoi fissarla sulla barra delle applicazioni);
    - **Mac**: un'app in Applicazioni (la trovi con Spotlight e puoi tenerla nel Dock) e un collegamento sulla Scrivania.
 
-Poi si apre il browser su http://127.0.0.1:8000, direttamente sulla pagina dei libri: non serve nessun login, perché l'app è raggiungibile **solo da questo computer** (e accetta solo richieste fatte dalle sue pagine).
+Poi apre l'app e **la finestra nera / del Terminale si chiude da sola** (se ci sono avvisi da leggere, aspetta prima che tu prema un tasto). L'app si apre direttamente sulla pagina dei libri: non serve nessun login, perché l'app è raggiungibile **solo da questo computer** (e accetta solo richieste fatte dalle sue pagine).
 
 **Solo su Mac, la prima volta:** macOS può bloccare `avvia.command` perché scaricato da internet ("non può essere aperto perché Apple non può verificarlo"). Fai **clic destro (o Ctrl+clic) → Apri → Apri**, oppure Impostazioni di Sistema → Privacy e sicurezza → **Apri comunque**. L'app creata in Applicazioni invece non ha bisogno di sblocco. Se macOS chiede il permesso di accedere alla cartella dell'app (Download, Documenti…), premi **Consenti**.
 
 ### Dalla volta dopo: usa l'icona
 
-Doppio clic sull'icona **Coloring Book Studio**: l'app si apre **nella sua finestra**, senza Chrome né finestre di terminale, con la sua icona nella barra delle applicazioni (Windows) o nel Dock (Mac). Chiudendo la finestra si spegne tutto. Se l'app è già aperta, l'icona riporta in primo piano la finestra.
+Doppio clic sull'icona **Coloring Book Studio**: l'app si apre **nella sua finestra** (su Windows ingrandita a tutto schermo), senza Chrome né finestre di terminale, con la sua icona nella barra delle applicazioni (Windows) o nel Dock (Mac). Chiudendo la finestra si spegne tutto. Se l'app è già aperta, l'icona riporta in primo piano la finestra.
 
 - I link esterni (KDP, ChatGPT, Amazon) si aprono nel tuo browser, dove sei già collegato.
 - Scaricando i PDF compare la finestra per scegliere dove salvarli.
@@ -87,7 +87,8 @@ Da terminale puoi avviare l'app anche con `./avvia.sh` (Mac e Linux).
 ### Chiudere l'app
 
 - Chiudi la **finestra dell'app**, oppure premi **⏻ Chiudi app** in alto a destra. Se usi la scheda del browser, puoi anche chiudere la scheda o il browser.
-- L'app si spegne (dopo circa 15 secondi se hai chiuso il browser). Se l'avevi aperta con avvia.bat / avvia.command, **la finestra del terminale si chiude da sola**, su Windows e su Mac.
+- L'app si spegne (dopo circa 15 secondi se hai chiuso il browser). Non resta nessuna finestra di terminale aperta: sia dall'icona sia da avvia.bat / avvia.command l'app gira senza.
+- Per vedere i messaggi dell'app: file `data/app.log`, oppure avviala da un terminale con `./avvia.sh` (Mac/Linux).
 - Se l'app sta ancora generando o controllando pagine, aspetta di aver finito prima di spegnersi da sola.
 - Se si ferma per un errore, la finestra **resta aperta** per farti leggere il messaggio.
 - Sul Mac, la prima volta macOS potrebbe chiedere il permesso al Terminale di controllare il Terminale stesso (per chiudere la finestra): premi **Consenti**. Se lo neghi, l'app si chiude comunque e la finestra resta aperta.
