@@ -10,6 +10,20 @@ from .db import one, owned_book, owned_page
 BASE = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=BASE / "templates")
 
+
+def recent_books(user_id: int, limit: int = 8) -> list[dict]:
+    """Libri più recenti per il menu laterale."""
+    from . import book_settings
+    from .db import all_rows
+    rows = all_rows("SELECT id, title, publishing FROM books WHERE user_id = ? ORDER BY created_at DESC LIMIT ?", user_id, limit)
+    for r in rows:
+        r["status"] = book_settings.publishing(r)["status"]
+        r["status_label"] = book_settings.STATUSES[r["status"]]
+    return rows
+
+
+templates.env.globals["recent_books"] = recent_books
+
 MAX_UPLOAD = 25 * 1024 * 1024
 
 

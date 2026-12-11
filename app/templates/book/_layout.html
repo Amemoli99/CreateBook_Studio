@@ -2,37 +2,7 @@
 {# Impaginazione comune alle tre fasi del libro: menu laterale + contenuto. #}
 {% block title %}{% block page_title %}{% endblock %} · {{ book.title }}{% endblock %}
 {% block content %}
-<div class="book-layout">
-  <aside class="sidebar" aria-label="Fasi del libro">
-    <a href="/" class="side-back">← Tutti i libri</a>
-    <div class="side-book">
-      {% if book.cover_file %}<img src="/images/{{ book.cover_file }}" alt="">{% else %}<div class="side-cover">🖍️</div>{% endif %}
-      <div>
-        <b id="side-title">{{ book.title }}</b>
-        <span class="badge status-{{ book_status }}">{{ status_label }}</span>
-      </div>
-    </div>
-
-    <nav class="phases">
-      {% for ph in phases %}
-      <div class="phase {{ 'active' if ph.active }} {{ 'done' if ph.done }}">
-        <a class="phase-head" href="{{ ph.url }}">
-          <span class="dot">{{ '✓' if ph.done else ph.n }}</span>
-          <span><b>{{ ph.label }}</b><small>{{ ph.summary }}</small></span>
-        </a>
-        <ul class="side-subs">
-          {% for key, label in ph.sections %}
-          <li><a href="{{ '' if ph.active else ph.url }}#{{ key }}" data-side-sub="{{ key }}" {% if not ph.active %}tabindex="-1"{% endif %}>{{ label }}</a></li>
-          {% endfor %}
-        </ul>
-      </div>
-      {% endfor %}
-    </nav>
-
-    <a href="/settings" class="side-link">⚙ Impostazioni</a>
-  </aside>
-
-  <div class="book-main">
+<div class="book-main">
     <div class="book-head">
       <div class="title">
         <span class="crumb">Fase {{ (phases | selectattr('active') | first).n }} · {{ (phases | selectattr('active') | first).label }}</span>
@@ -45,6 +15,5 @@
       {% for ph in phases %}<a href="{{ ph.url }}" class="{{ 'on' if ph.active }}"><span class="n">{{ ph.n }}</span>{{ ph.label }}</a>{% endfor %}
     </nav>
     {% block book_content %}{% endblock %}
-  </div>
 </div>
 {% endblock %}

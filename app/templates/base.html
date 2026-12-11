@@ -12,7 +12,7 @@
 {% if user %}
   <header class="topbar">
     <a class="brand" href="/"><span class="logo">🖍️</span><span>Coloring Book Studio</span></a>
-    <nav class="nav">
+    <nav class="nav mobile-only">
       <a href="/" class="{{ 'active' if request.url.path == '/' or request.url.path.startswith('/books') }}">Libri</a>
       <a href="/settings" class="{{ 'active' if request.url.path == '/settings' }}">Impostazioni</a>
     </nav>
@@ -21,7 +21,10 @@
     <form method="post" action="/logout"><button class="btn ghost sm" title="Esci dall'account (l'app resta accesa)">Esci</button></form>
     <button class="btn sm" onclick="closeApp()" title="Spegne l'app e chiude la finestra del terminale">⏻ Chiudi app</button>
   </header>
-  <main class="container">{% block content %}{% endblock %}</main>
+  <div class="container app-layout">
+    {% include "_sidebar.html" %}
+    <main class="app-main">{% block content %}{% endblock %}</main>
+  </div>
 {% else %}
   {% block auth %}{% endblock %}
 {% endif %}
