@@ -61,16 +61,23 @@ def main() -> None:
 
     port = choose_port()
     url = f"http://{HOST}:{port}"
-    server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=port, log_level="warning"))
+    # Allo spegnimento non aspettare più di 3 secondi le connessioni ancora aperte del browser.
+    server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=port, log_level="warning", timeout_graceful_shutdown=3))
 
     def watchdog() -> None:
         # Spegne il server quando chiudi l'app o il browser (vedi app/lifecycle.py).
         while not server.should_exit:
-            time.sleep(2)
-            reason = lifecycle.should_stop()
+            time.sleep(0.5)
+            try:
+                reason = lifecycle.should_stop()
+            except Exception as e:  # noqa: BLE001 - il controllo non deve mai fermarsi
+                print(f"  [controllo spegnimento] {e}")
+                continue
             if reason:
-                print(f"\n  App chiusa: {reason}.")
+                print(f"\n  App chiusa: {reason}.", flush=True)
                 server.should_exit = True
+                # Rete di sicurezza: se qualcosa trattiene il server, esci comunque.
+                threading.Timer(8, lambda: os._exit(0)).start()
 
     threading.Thread(target=watchdog, daemon=True).start()
     if os.environ.get("NO_BROWSER") != "1":
