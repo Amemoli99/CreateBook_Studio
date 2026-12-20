@@ -39,6 +39,11 @@
       <span id="openai-status" class="small muted"></span>
       <button type="button" class="btn sm" onclick="check('openai', this)">Verifica collegamento</button>
     </div>
+    <div style="margin-bottom:14px">
+      <button type="button" class="btn sm" id="test-image-btn">Prova generazione</button>
+      <span class="muted small">crea davvero un'immagine di prova con la modalità salvata (serve fino a un minuto)</span>
+      <div id="test-image-result" class="small" style="margin-top:10px"></div>
+    </div>
     <details {{ 'open' if s.openai_mode == 'api' }}>
       <summary class="muted small" style="cursor:pointer;margin-bottom:10px">Impostazioni modalità API</summary>
       <div class="field"><label for="key">Chiave API OpenAI {% if masked_key %}(attuale: {{ masked_key }}){% endif %}</label>
@@ -81,6 +86,17 @@ document.getElementById("icon-btn").onclick = async (e) => {
 
 
 <script>
+document.getElementById("test-image-btn").onclick = async (e) => {
+  const btn = e.currentTarget, out = document.getElementById("test-image-result");
+  btn.disabled = true;
+  out.innerHTML = '<span class="spinner"></span> Genero un\'immagine di prova…';
+  try {
+    const r = await api("/api/settings/test-image", { method: "POST" });
+    out.innerHTML = `<div style="color:${r.ok ? "var(--ok)" : "var(--bad)"}">${r.ok ? "✓" : "✗"} ${esc(r.message)}</div>` +
+      (r.image ? `<img src="${r.image}" alt="Immagine di prova" style="margin-top:8px;max-height:180px;border-radius:8px;background:#fff">` : "");
+  } catch (err) { out.textContent = err.message; }
+  btn.disabled = false;
+};
 async function check(which, btn) {
   const el = document.getElementById(which + "-status");
   btn.disabled = true;

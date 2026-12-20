@@ -158,6 +158,11 @@ def start_book(book_id: str, user_id: int, only: list[str] | None = None) -> str
                     return
                 try:
                     request_page(p["id"], user_id)
+                except images.CodexBlocked as e:
+                    # Piano senza immagini, limite raggiunto o login mancante: inutile provare le altre pagine.
+                    if not stop_ev.is_set():
+                        stop_ev.set()
+                        log(book_id, "claude", "claude", f"Mi fermo: {e}")
                 except Exception:  # noqa: BLE001 - già registrato nel pannello
                     time.sleep(2)
 

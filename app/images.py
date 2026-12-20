@@ -83,6 +83,36 @@ class CodexError(Exception):
     pass
 
 
+class CodexBlocked(CodexError):
+    """Codex non può generare immagini per questo account (piano, limite, login): inutile riprovare subito."""
+
+
+_NO_IMAGE_TOOL = ("no image generation tool", "image generation tool is not available", "image_gen tool is not available",
+                  "image generation is not available", "don't have access to an image", "do not have access to an image",
+                  "don't have an image generation", "do not have an image generation", "cannot generate images",
+                  "can't generate images", "unable to generate images", "no image_gen")
+_LIMIT = ("usage limit", "rate limit", "limit reached", "reached your limit", "quota", "too many requests")
+_LOGIN = ("not logged in", "please log in", "please login", "codex login", "unauthorized", "401", "sign in again")
+
+
+def explain_codex(text: str) -> CodexError:
+    """Traduce la risposta di Codex in un messaggio chiaro."""
+    low = text.lower()
+    if any(k in low for k in _NO_IMAGE_TOOL):
+        return CodexBlocked(
+            "Con il tuo account ChatGPT, Codex non ha lo strumento per generare immagini (succede di solito con il "
+            "piano gratuito). Nelle Impostazioni scegli la modalità «Manuale» (copi il prompt in ChatGPT) oppure usa "
+            "un piano che include le immagini in Codex, come ChatGPT Plus.")
+    if any(k in low for k in _LIMIT):
+        return CodexBlocked(
+            "Hai raggiunto il limite di utilizzo di Codex del tuo piano ChatGPT. Riprova più tardi, oppure nel "
+            "frattempo usa la modalità «Manuale» nelle Impostazioni.")
+    if any(k in low for k in _LOGIN):
+        return CodexBlocked("Codex non è collegato: apri un terminale, lancia `codex login` e accedi con ChatGPT.")
+    tail = text.strip()[-500:]
+    return CodexError("Codex non ha prodotto un'immagine." + (f" Risposta di Codex: {tail}" if tail else ""))
+
+
 def codex_path() -> str | None:
     import shutil
     return shutil.which(load_settings()["codex_bin"] or "codex")
@@ -111,7 +141,7 @@ def generate_with_codex(prompt: str, timeout: int = 600) -> bytes:
         try:
             proc = subprocess.run(
                 [exe, "exec", "--skip-git-repo-check", "--ephemeral", "--sandbox", "workspace-write",
-                 "-C", work, "-"],
+                 "-C", work, "-o", str(Path(work) / "risposta.txt"), "-"],
                 input=instruction, capture_output=True, text=True, encoding="utf-8", timeout=timeout, cwd=work, **NO_WINDOW,
             )
         except subprocess.TimeoutExpired:
@@ -124,10 +154,9 @@ def generate_with_codex(prompt: str, timeout: int = 600) -> bytes:
             candidates = [p for p in home.rglob("*") if p.is_file() and p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")
                           and p.stat().st_mtime >= started - 1] if home.exists() else []
             if not candidates:
-                detail = (proc.stderr or proc.stdout).strip()[-600:]
-                if "login" in detail.lower() or "auth" in detail.lower():
-                    raise CodexError("Codex non è collegato: lancia `codex login` nel terminale e accedi con ChatGPT.")
-                raise CodexError(f"Codex non ha prodotto un'immagine. {detail}")
+                last = Path(work) / "risposta.txt"
+                answer = last.read_text(encoding="utf-8", errors="replace") if last.exists() else ""
+                raise explain_codex("\n".join([answer, proc.stdout or "", proc.stderr or ""]))
             out = max(candidates, key=lambda p: p.stat().st_mtime)
         return out.read_bytes()
 
