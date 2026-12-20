@@ -89,6 +89,31 @@ def desktop_icon(user: dict = Depends(current_user)):
         return {"ok": False, "message": str(e)[:300]}
 
 
+@router.post("/api/settings/test-image")
+def test_image(user: dict = Depends(current_user)):
+    """Genera davvero un'immagine di prova con la modalità scelta e restituisce l'anteprima o l'errore in chiaro."""
+    import base64
+    import io
+
+    from PIL import Image
+
+    mode = load_settings()["openai_mode"]
+    if mode == "manual":
+        return {"ok": True, "message": "Modalità manuale: le immagini le crei tu in ChatGPT, non c'è nulla da provare qui."}
+    prompt = ("Black and white coloring book page for children: one big smiling sun with simple rays. "
+              "Thick clean black outlines on a pure white background, no shading, no text.")
+    try:
+        data = images.generate(prompt, user["id"])
+        thumb = Image.open(io.BytesIO(data))
+        thumb.thumbnail((240, 360))
+        buf = io.BytesIO()
+        thumb.convert("RGB").save(buf, "PNG")
+        return {"ok": True, "message": "Generazione riuscita: le immagini funzionano.",
+                "image": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()}
+    except Exception as e:  # noqa: BLE001 - mostriamo il motivo nelle Impostazioni
+        return {"ok": False, "message": str(e)[:600]}
+
+
 @router.post("/api/settings/check-claude")
 def check_claude(user: dict = Depends(current_user)):
     ok, message = claude_cli.check()
